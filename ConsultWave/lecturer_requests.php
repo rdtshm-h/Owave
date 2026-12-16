@@ -101,6 +101,7 @@ $requests = $conn->query("SELECT b.*,
                 <div class="role-tag">Lecturer Workspace</div>
                 <h1>Student Consultation Requests</h1>
             </div>
+            <?php include 'bell.php'; ?>
         </div>
 
         <?php while($r = $requests->fetch_assoc()): ?>

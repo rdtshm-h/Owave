@@ -69,6 +69,7 @@ $slots = $conn->query($query);
                 <div class="role-tag">Student Dashboard</div>
                 <h1>Find a consultation slot</h1>
             </div>
+            <?php include 'bell.php'; ?>
         </div>
 
         <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>

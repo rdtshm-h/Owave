@@ -46,6 +46,7 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
                 <h1>Welcome, <?= htmlspecialchars($_SESSION['full_name']) ?></h1>
             </div>
             <a href="find_slot.php" class="btn-green">+ Book a consultation</a>
+            <?php include 'bell.php'; ?>
         </div>
 
         <div class="banner-card">

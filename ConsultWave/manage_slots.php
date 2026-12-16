@@ -69,6 +69,7 @@ $slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_
                 <div class="role-tag">Lecturer Workspace</div>
                 <h1>Manage slots</h1>
             </div>
+            <?php include 'bell.php'; ?>
         </div>
 
         <!-- Create New Slot Form -->

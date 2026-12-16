@@ -78,6 +78,7 @@ $upcoming = $conn->query($sql);
                 <a href="find_slot.php" class="btn-green">+ Book another slot</a>
             <?php else: ?>
                 <a href="manage_slots.php" class="btn-green">+ Create a slot</a>
+                <?php include 'bell.php'; ?>
             <?php endif; ?>
         </div>
 

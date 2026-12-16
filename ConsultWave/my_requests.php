@@ -129,6 +129,7 @@ $requests = $conn->query($sql);
                 <h1>My requests</h1>
             </div>
             <button onclick="toggleBox('customRequestForm')" class="btn-green">+ Request Custom Slot</button>
+            <?php include 'bell.php'; ?>
         </div>
 
         <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>

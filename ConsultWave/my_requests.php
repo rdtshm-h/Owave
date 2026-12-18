@@ -149,10 +149,19 @@ $requests = $conn->query($sql);
                             <?php endwhile; ?>
                         </select>
                     </div>
+                    <!--
                     <div class="form-group">
                         <label>Consultation Topic</label>
                         <input type="text" name="title" placeholder="e.g., FYP Chapter 1 Review" required>
                     </div>
+                    <div class="form-group">
+                        <label>Consulting As</label>
+                        <select name="consultation_scope">
+                            <option value="Alone">Alone (Individual)</option>
+                            <option value="Group">In a Group</option>
+                        </select>
+                    </div>
+                    -->
                 </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:14px;">

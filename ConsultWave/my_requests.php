@@ -153,6 +153,7 @@ $requests = $conn->query($sql);
                         <label>Consultation Topic</label>
                         <input type="text" name="title" placeholder="e.g., FYP Chapter 1 Review" required>
                 </div>
+            </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:14px;">
                     <div class="form-group">

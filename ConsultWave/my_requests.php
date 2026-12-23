@@ -12,13 +12,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     $lecturer_id = intval($_POST['lecturer_id']);
     $title = $conn->real_escape_string($_POST['title']);
     $desc = $conn->real_escape_string($_POST['description']);
+    $consultation_type = (isset($_POST['consultation_type']) && $_POST['consultation_type'] === 'Group')
+        ? 'Group'
+        : 'Individual';
     $r_date = $_POST['requested_date'];
     $r_start = $_POST['requested_start'];
     $r_end = $_POST['requested_end'];
     $r_mode = $_POST['requested_mode'];
 
-    $sql = "INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, requested_date, requested_start, requested_end, requested_mode, status) 
-            VALUES (NULL, $uid, $lecturer_id, '$title', '$desc', '$r_date', '$r_start', '$r_end', '$r_mode', 'Pending')";
+    $sql = "INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type, requested_date, requested_start, requested_end, requested_mode, status) 
+            VALUES (NULL, $uid, $lecturer_id, '$title', '$desc', '$consultation_type', '$r_date', '$r_start', '$r_end', '$r_mode', 'Pending')";
     if ($conn->query($sql)) {
         notifyBookingEvent($conn, $conn->insert_id, 'created');
         $msg = "Custom consultation request sent to lecturer!";
@@ -139,7 +142,7 @@ $requests = $conn->query($sql);
             <h3 style="margin-bottom:6px;">Request a Custom Consultation Time</h3>
             <p style="font-size:13px; color:#7d6b85; margin-bottom:16px;">Lecturer hasn't opened a slot? Propose a preferred date and time directly.</p>
             <form method="POST">
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr 220px; gap:14px;">
                     <div class="form-group">
                         <label>Select Lecturer</label>
                         <select name="lecturer_id" required>
@@ -152,8 +155,19 @@ $requests = $conn->query($sql);
                     <div class="form-group">
                         <label>Consultation Topic</label>
                         <input type="text" name="title" placeholder="e.g., FYP Chapter 1 Review" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Consultation as</label>
+                        <div style="display:flex; gap:8px;">
+                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:9px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:13px;">
+                                <input type="radio" name="consultation_type" value="Individual" checked> Individual
+                            </label>
+                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:9px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:13px;">
+                                <input type="radio" name="consultation_type" value="Group"> Group (
+                            </label>
+                        </div>
+                    </div>
                 </div>
-            </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:14px;">
                     <div class="form-group">
@@ -198,11 +212,15 @@ $requests = $conn->query($sql);
 
         <!-- Request List -->
         <?php while($r = $requests->fetch_assoc()): ?>
+        <?php $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual'; ?>
         <div class="card" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <h3 style="font-size:17px;">
                         <?= htmlspecialchars($r['title']) ?>
+                        <span style="font-size:11px; background:<?= $ctype === 'Group' ? '#fef3c7' : '#eef2ff' ?>; color:<?= $ctype === 'Group' ? '#92400e' : '#3730a3' ?>; padding:2px 8px; border-radius:4px; margin-left:6px;">
+                            <?= $ctype ?>
+                        </span>
                         <?php if(is_null($r['slot_id']) && $r['status'] != 'Rescheduled'): ?>
                             <span style="font-size:11px; background:#f3eff6; color:#694d75; padding:2px 8px; border-radius:4px; margin-left:6px;">Custom Request</span>
                         <?php endif; ?>

@@ -64,7 +64,7 @@ function notifyBookingEvent(mysqli $conn, int $bookingId, string $event, ?string
 {
     // COALESCE handles both normal slot bookings and custom requests (slot_id = NULL)
     $stmt = $conn->prepare(
-        'SELECT b.title, b.reschedule_note,
+        'SELECT b.title, b.consultation_type, b.reschedule_note,
                 COALESCE(s.slot_date,  b.requested_date)  AS d,
                 COALESCE(s.start_time, b.requested_start) AS st,
                 COALESCE(s.end_time,   b.requested_end)   AS et,
@@ -89,7 +89,8 @@ function notifyBookingEvent(mysqli $conn, int $bookingId, string $event, ?string
     $when = $d['d']
         ? date('D, d M Y', strtotime($d['d'])) . ', ' . substr($d['st'], 0, 5) . '-' . substr($d['et'], 0, 5)
         : 'the requested time';
-    $topic = $d['title'];
+    $ctype = ($d['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
+    $topic = $d['title'] . " ($ctype)";
     $note  = trim(str_replace('Rescheduled by Lecturer:', '', (string) $d['reschedule_note']));
     $noteText = $note !== '' ? " Reason: $note." : '';
 

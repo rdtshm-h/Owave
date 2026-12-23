@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 07, 2026 at 05:52 AM
+-- Generation Time: Dec 23, 2026 at 03:40 PM
 -- Server version: 10.11.16-MariaDB
--- PHP Version: 8.5.12
+-- PHP Version: 8.3.36
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -34,6 +34,7 @@ CREATE TABLE `bookings` (
   `lecturer_id` int(11) DEFAULT NULL,
   `title` varchar(150) NOT NULL,
   `description` text DEFAULT NULL,
+  `consultation_type` enum('Individual','Group') NOT NULL DEFAULT 'Individual',
   `status` enum('Pending','Approved','Rejected','Cancelled','Completed','Rescheduled') DEFAULT 'Pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `requested_date` date DEFAULT NULL,
@@ -47,10 +48,10 @@ CREATE TABLE `bookings` (
 -- Dumping data for table `bookings`
 --
 
-INSERT INTO `bookings` (`id`, `slot_id`, `student_id`, `lecturer_id`, `title`, `description`, `status`, `created_at`, `requested_date`, `requested_start`, `requested_end`, `requested_mode`, `reschedule_note`) VALUES
-(1, 1, 309737, NULL, 'FYP', 'haha', 'Approved', '2026-12-01 06:06:23', NULL, NULL, NULL, 'Physical', NULL),
-(2, NULL, 309737, 309738, 'SAD', 'DISCUSSION', 'Pending', '2026-12-02 07:13:14', '2026-12-08', '11:00:00', '14:00:00', 'Physical', NULL),
-(3, 2, 309743, NULL, 'Test Notification', 'Testing', 'Pending', '2026-12-07 04:25:43', NULL, NULL, NULL, 'Physical', NULL);
+INSERT INTO `bookings` (`id`, `slot_id`, `student_id`, `lecturer_id`, `title`, `description`, `consultation_type`, `status`, `created_at`, `requested_date`, `requested_start`, `requested_end`, `requested_mode`, `reschedule_note`) VALUES
+(1, 1, 309737, NULL, 'FYP', 'haha', 'Individual', 'Approved', '2026-12-01 06:06:23', NULL, NULL, NULL, 'Physical', NULL),
+(2, NULL, 309737, 309738, 'SAD', 'DISCUSSION', 'Individual', 'Pending', '2026-12-02 07:13:14', '2026-12-08', '11:00:00', '14:00:00', 'Physical', NULL),
+(3, 2, 309743, NULL, 'Test Notification', 'Testing', 'Individual', 'Pending', '2026-12-07 04:25:43', NULL, NULL, NULL, 'Physical', NULL);
 
 -- --------------------------------------------------------
 
@@ -140,7 +141,8 @@ INSERT INTO `users` (`id`, `full_name`, `email`, `password`, `role`, `school`, `
 (309740, 'Shahira Wahid', 'shahira@gmail.com', '$2y$10$M8HQ9Y5.jetjom8OyMFr..QY4wLG1goyWZKVqKOex9aPbPB654Ir2', 'lecturer', 'SOC', '2026-12-04 08:31:40'),
 (309741, 'Farah Athirah', 'frh@gmail.com', '$2y$10$OR4YYynEEMI5vEiIwTZ9.OqVY56ZLIMkWYei34iBwXpBYWEQvb6Hi', 'student', 'TISSA', '2026-12-04 08:34:02'),
 (309742, 'Shima', 'icelemonwithtea@gmail.com', '$2y$12$KX/mKOg952VRbbfziIhId.OPDZnepAaP2gErmmLbKZtPBcM1m94Cy', 'lecturer', 'SOC', '2026-12-07 04:24:01'),
-(309743, 'Rauda', 'rdtshm@gmail.com', '$2y$12$8JcM2KS14O2l6oTUlvHKaeE39dgL8AdCqaLf2rOYDYvdcS6fErI6K', 'student', 'SOC', '2026-12-07 04:24:28');
+(309743, 'Rauda', 'rdtshm@gmail.com', '$2y$12$8JcM2KS14O2l6oTUlvHKaeE39dgL8AdCqaLf2rOYDYvdcS6fErI6K', 'student', 'SOC', '2026-12-07 04:24:28'),
+(309744, 'Alia', 'alia@gmail.com', '$2y$10$Lut2aGjmzOM4wA42qUDek.XKb5Pt6ZMzlwSEzQPVhM02iQ95/9Hsa', 'student', 'SoE', '2026-12-23 13:47:02');
 
 --
 -- Indexes for dumped tables
@@ -216,7 +218,7 @@ ALTER TABLE `unavailable_dates`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309744;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=309745;
 
 --
 -- Constraints for dumped tables

@@ -8,7 +8,7 @@ $uid = $_SESSION['user_id'];
 $msg = '';
 $msg_type = '';
 
-// create Slot and also check duplicate or any overlap
+// Create Slot (checks time order, unavailable dates, and overlaps)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
     $date  = $_POST['slot_date'];
     $start = $_POST['start_time'];
@@ -21,47 +21,108 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
         $msg = "End time must be later than start time.";
         $msg_type = "error";
     } else {
-        // check if the same lecturer already has a slot overlapping this date & time
-        $check = $conn->prepare(
-            "SELECT id, start_time, end_time, location_or_link
-             FROM slots
-             WHERE lecturer_id = ?
-               AND slot_date = ?
-               AND (start_time < ? AND end_time > ?)"
+        // 2. Check if the date is blocked as unavailable
+        $blocked = $conn->prepare(
+            "SELECT id FROM unavailable_dates WHERE lecturer_id = ? AND unavailable_date = ?"
         );
-        $check->bind_param("isss", $uid, $date, $end, $start);
-        $check->execute();
-        $existing = $check->get_result()->fetch_assoc();
-        $check->close();
+        $blocked->bind_param("is", $uid, $date);
+        $blocked->execute();
+        $isBlocked = $blocked->get_result()->fetch_assoc();
+        $blocked->close();
 
-        if ($existing) {
-            $exStart = substr($existing['start_time'], 0, 5);
-            $exEnd   = substr($existing['end_time'], 0, 5);
-            $msg = "Slot conflict! You already have a slot on $date from $exStart to $exEnd ({$existing['location_or_link']}).";
+        if ($isBlocked) {
+            $msg = "You cannot create a slot on $date because it is marked as unavailable. Unblock it first.";
             $msg_type = "error";
         } else {
-            // safe to insert (using prepared statement)
-            $stmt = $conn->prepare(
-                "INSERT INTO slots (lecturer_id, slot_date, start_time, end_time, mode, location_or_link)
-                 VALUES (?, ?, ?, ?, ?, ?)"
+            // 3. Check if the same lecturer already has a slot overlapping this date & time
+            $check = $conn->prepare(
+                "SELECT id, start_time, end_time, location_or_link
+                 FROM slots
+                 WHERE lecturer_id = ?
+                   AND slot_date = ?
+                   AND (start_time < ? AND end_time > ?)"
             );
-            $stmt->bind_param("isssss", $uid, $date, $start, $end, $mode, $loc);
-            if ($stmt->execute()) {
-                $msg = "Consultation slot created successfully.";
-                $msg_type = "success";
-            } else {
-                $msg = "Could not create slot. Please try again.";
+            $check->bind_param("isss", $uid, $date, $end, $start);
+            $check->execute();
+            $existing = $check->get_result()->fetch_assoc();
+            $check->close();
+
+            if ($existing) {
+                $exStart = substr($existing['start_time'], 0, 5);
+                $exEnd   = substr($existing['end_time'], 0, 5);
+                $msg = "Slot conflict! You already have a slot on $date from $exStart to $exEnd ({$existing['location_or_link']}).";
                 $msg_type = "error";
+            } else {
+                // 4. Safe to insert
+                $stmt = $conn->prepare(
+                    "INSERT INTO slots (lecturer_id, slot_date, start_time, end_time, mode, location_or_link)
+                     VALUES (?, ?, ?, ?, ?, ?)"
+                );
+                $stmt->bind_param("isssss", $uid, $date, $start, $end, $mode, $loc);
+                if ($stmt->execute()) {
+                    $msg = "Consultation slot created successfully.";
+                    $msg_type = "success";
+                } else {
+                    $msg = "Could not create slot. Please try again.";
+                    $msg_type = "error";
+                }
+                $stmt->close();
             }
-            $stmt->close();
         }
     }
 }
 
-// Block Unavailable Date
+// Block Unavailable Date (checks past dates, duplicates, and existing slots)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['block_date'])) {
     $udate = $_POST['unavailable_date'];
-    $conn->query("INSERT INTO unavailable_dates (lecturer_id, unavailable_date) VALUES ($uid, '$udate')");
+    $today = date('Y-m-d');
+
+    if ($udate < $today) {
+        $msg = "You cannot block a date in the past.";
+        $msg_type = "error";
+    } else {
+        // 1. Check if date is already blocked
+        $dup = $conn->prepare(
+            "SELECT id FROM unavailable_dates WHERE lecturer_id = ? AND unavailable_date = ?"
+        );
+        $dup->bind_param("is", $uid, $udate);
+        $dup->execute();
+        $alreadyBlocked = $dup->get_result()->fetch_assoc();
+        $dup->close();
+
+        if ($alreadyBlocked) {
+            $msg = "$udate is already marked as unavailable.";
+            $msg_type = "error";
+        } else {
+            // 2. Check if there are already slots on this date
+            $slotCheck = $conn->prepare(
+                "SELECT COUNT(*) AS c FROM slots WHERE lecturer_id = ? AND slot_date = ?"
+            );
+            $slotCheck->bind_param("is", $uid, $udate);
+            $slotCheck->execute();
+            $slotCount = (int) $slotCheck->get_result()->fetch_assoc()['c'];
+            $slotCheck->close();
+
+            if ($slotCount > 0) {
+                $msg = "Cannot block $udate because you still have $slotCount slot(s) scheduled on that date. Please delete them first.";
+                $msg_type = "error";
+            } else {
+                // 3. Safe to insert
+                $ins = $conn->prepare(
+                    "INSERT INTO unavailable_dates (lecturer_id, unavailable_date) VALUES (?, ?)"
+                );
+                $ins->bind_param("is", $uid, $udate);
+                if ($ins->execute()) {
+                    $msg = "$udate has been blocked as unavailable.";
+                    $msg_type = "success";
+                } else {
+                    $msg = "Could not block date. Please try again.";
+                    $msg_type = "error";
+                }
+                $ins->close();
+            }
+        }
+    }
 }
 
 // Unblock Date or Delete Slot
@@ -133,7 +194,7 @@ $slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_
         <div class="card" style="margin-bottom:20px;">
             <h3 style="margin-bottom:14px;">+ Create a new consultation slot</h3>
             <form method="POST" style="display:grid; grid-template-columns: repeat(5, 1fr) auto; gap:10px; align-items:end;">
-                <div class="form-group" style="margin:0;"><label>Date</label><input type="date" name="slot_date" required></div>
+            <div class="form-group" style="margin:0;"><label>Date</label><input type="date" name="slot_date" min="<?= date('Y-m-d') ?>" required></div>
                 <div class="form-group" style="margin:0;"><label>Start Time</label><input type="time" name="start_time" required></div>
                 <div class="form-group" style="margin:0;"><label>End Time</label><input type="time" name="end_time" required></div>
                 <div class="form-group" style="margin:0;">
@@ -153,7 +214,7 @@ $slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <h3>Unavailable dates</h3>
                 <form method="POST" style="display:flex; gap:8px;">
-                    <input type="date" name="unavailable_date" style="padding:6px 10px; border:1px solid #ddd; border-radius:6px;" required>
+                    <input type="date" name="unavailable_date" min="<?= date('Y-m-d') ?>" style="padding:6px 10px; border:1px solid #ddd; border-radius:6px;" required>
                     <button type="submit" name="block_date" class="btn-plum" style="margin:0; padding:7px 14px;">Block date</button>
                 </form>
             </div>

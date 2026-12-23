@@ -105,11 +105,15 @@ $requests = $conn->query("SELECT b.*,
         </div>
 
         <?php while($r = $requests->fetch_assoc()): ?>
+        <?php $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual'; ?>
         <div class="card" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <h3 style="font-size:17px;">
                         <?= htmlspecialchars($r['title']) ?>
+                        <span style="font-size:11px; background:<?= $ctype === 'Group' ? '#fef3c7' : '#eef2ff' ?>; color:<?= $ctype === 'Group' ? '#92400e' : '#3730a3' ?>; padding:2px 8px; border-radius:4px; margin-left:6px;">
+                            <?= $ctype ?>
+                        </span>
                         <?php if(is_null($r['slot_id']) && $r['status'] != 'Rescheduled'): ?>
                             <span style="font-size:11px; background:#f3eff6; color:#694d75; padding:2px 8px; border-radius:4px; margin-left:6px;">Custom Request</span>
                         <?php endif; ?>

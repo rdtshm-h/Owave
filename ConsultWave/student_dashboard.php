@@ -7,7 +7,17 @@ $uid = $_SESSION['user_id'];
 
 $upcoming_count = $conn->query("SELECT COUNT(*) as c FROM bookings WHERE student_id=$uid AND status='Approved'")->fetch_assoc()['c'];
 $pending_count = $conn->query("SELECT COUNT(*) as c FROM bookings WHERE student_id=$uid AND status='Pending'")->fetch_assoc()['c'];
-$open_slots = $conn->query("SELECT COUNT(*) as c FROM slots WHERE status='Open' AND slot_date >= CURDATE()")->fetch_assoc()['c'];
+$open_slots = $conn->query("
+    SELECT COUNT(*) as c
+    FROM slots
+    WHERE status='Open'
+      AND slot_date >= CURDATE()
+      AND NOT EXISTS (
+          SELECT 1 FROM bookings b
+          WHERE b.slot_id = slots.id
+            AND b.status IN ('Pending', 'Approved', 'Rescheduled')
+      )
+")->fetch_assoc()['c'];
 
 $recent = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE b.student_id=$uid ORDER BY b.id DESC LIMIT 3");
 $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.location_or_link, u.full_name as lecturer FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON s.lecturer_id=u.id WHERE b.student_id=$uid AND b.status='Approved' AND s.slot_date >= CURDATE() ORDER BY s.slot_date ASC LIMIT 1")->fetch_assoc();

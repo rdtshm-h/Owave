@@ -8,6 +8,7 @@ $uid = $_SESSION['user_id'];
 $msg = "";
 
 $schools = ['TISSA', 'SBM', 'SEFB', 'SOC', 'SMMTC', 'SQS', 'SAPSP', 'SoE', 'SOG', 'SOIS'];
+$lecturers = $conn->query("SELECT id, full_name FROM users WHERE role='lecturer' ORDER BY full_name ASC");
 
 // Handle Booking Submission
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
@@ -40,6 +41,7 @@ if (isset($_GET['booked'])) {
 }
 
 // Filters
+$lecturer_id = isset($_GET['lecturer']) ? intval($_GET['lecturer']) : 0;
 $search = isset($_GET['lecturer']) ? $conn->real_escape_string($_GET['lecturer']) : '';
 $school_raw = isset($_GET['school']) ? $_GET['school'] : '';
 $school = in_array($school_raw, $schools, true) ? $conn->real_escape_string($school_raw) : '';
@@ -56,7 +58,7 @@ $query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school
                 WHERE b.slot_id = s.id
                   AND b.status IN ('Pending', 'Approved', 'Rescheduled')
             )";
-            if ($search) $query .= " AND u.full_name LIKE '%$search%'";
+            if ($lecturer_id) $query .= " AND s.lecturer_id = $lecturer_id";
 if ($school) $query .= " AND u.school = '$school'";
 if ($date) $query .= " AND s.slot_date = '$date'";
 if ($mode) $query .= " AND s.mode = '$mode'";
@@ -103,9 +105,16 @@ $slots = $conn->query($query);
         <div class="card">
             <form method="GET" style="display:grid; grid-template-columns: repeat(4, 1fr) auto; gap:12px; align-items:end;">
                 <div class="form-group" style="margin:0;">
-                    <label>Search lecturer</label>
-                    <input type="text" name="lecturer" placeholder="Lecturer name" value="<?= htmlspecialchars($search) ?>">
-                </div>
+    <label>Select Lecturer</label>
+    <select name="lecturer">
+        <option value="">All lecturers</option>
+        <?php while($l = $lecturers->fetch_assoc()): ?>
+            <option value="<?= $l['id'] ?>" <?= $lecturer_id === (int)$l['id'] ? 'selected' : '' ?>>
+                <?= htmlspecialchars($l['full_name']) ?>
+            </option>
+        <?php endwhile; ?>
+    </select>
+</div>
                 <div class="form-group" style="margin:0;">
                     <label>School</label>
                     <select name="school">

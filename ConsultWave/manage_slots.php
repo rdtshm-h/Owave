@@ -5,14 +5,57 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
 }
 $uid = $_SESSION['user_id'];
 
-// Create Slot
+$msg = '';
+$msg_type = '';
+
+// create Slot and also check duplicate or any overlap
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
-    $date = $_POST['slot_date'];
+    $date  = $_POST['slot_date'];
     $start = $_POST['start_time'];
-    $end = $_POST['end_time'];
-    $mode = $_POST['mode'];
-    $loc = $conn->real_escape_string($_POST['location_or_link']);
-    $conn->query("INSERT INTO slots (lecturer_id, slot_date, start_time, end_time, mode, location_or_link) VALUES ($uid, '$date', '$start', '$end', '$mode', '$loc')");
+    $end   = $_POST['end_time'];
+    $mode  = $_POST['mode'];
+    $loc   = trim($_POST['location_or_link']);
+
+    // 1. Make sure end time is after start time
+    if ($end <= $start) {
+        $msg = "End time must be later than start time.";
+        $msg_type = "error";
+    } else {
+        // check if the same lecturer already has a slot overlapping this date & time
+        $check = $conn->prepare(
+            "SELECT id, start_time, end_time, location_or_link
+             FROM slots
+             WHERE lecturer_id = ?
+               AND slot_date = ?
+               AND (start_time < ? AND end_time > ?)"
+        );
+        $check->bind_param("isss", $uid, $date, $end, $start);
+        $check->execute();
+        $existing = $check->get_result()->fetch_assoc();
+        $check->close();
+
+        if ($existing) {
+            $exStart = substr($existing['start_time'], 0, 5);
+            $exEnd   = substr($existing['end_time'], 0, 5);
+            $msg = "Slot conflict! You already have a slot on $date from $exStart to $exEnd ({$existing['location_or_link']}).";
+            $msg_type = "error";
+        } else {
+            // safe to insert (using prepared statement)
+            $stmt = $conn->prepare(
+                "INSERT INTO slots (lecturer_id, slot_date, start_time, end_time, mode, location_or_link)
+                 VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            $stmt->bind_param("isssss", $uid, $date, $start, $end, $mode, $loc);
+            if ($stmt->execute()) {
+                $msg = "Consultation slot created successfully.";
+                $msg_type = "success";
+            } else {
+                $msg = "Could not create slot. Please try again.";
+                $msg_type = "error";
+            }
+            $stmt->close();
+        }
+    }
 }
 
 // Block Unavailable Date
@@ -71,6 +114,20 @@ $slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_
             </div>
             <?php include 'bell.php'; ?>
         </div>
+
+        <?php if ($msg): ?>
+    <div style="
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        background: <?= $msg_type === 'success' ? '#ecfdf5' : '#fef2f2' ?>;
+        color: <?= $msg_type === 'success' ? '#065f46' : '#991b1b' ?>;
+        border: 1px solid <?= $msg_type === 'success' ? '#a7f3d0' : '#fecaca' ?>;
+    ">
+        <?= htmlspecialchars($msg) ?>
+    </div>
+<?php endif; ?>
 
         <!-- Create New Slot Form -->
         <div class="card" style="margin-bottom:20px;">

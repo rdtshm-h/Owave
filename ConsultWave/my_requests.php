@@ -163,7 +163,7 @@ $requests = $conn->query($sql);
                                 <input type="radio" name="consultation_type" value="Individual" checked> Individual
                             </label>
                             <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:9px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:13px;">
-                                <input type="radio" name="consultation_type" value="Group"> Group ( Max 5 person)
+                                <input type="radio" name="consultation_type" value="Group"> Group (Max 5 person)
                             </label>
                         </div>
                     </div>

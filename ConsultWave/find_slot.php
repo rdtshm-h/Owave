@@ -18,10 +18,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
         ? 'Group'
         : 'Individual';
 
-    $conn->query("INSERT INTO bookings (slot_id, student_id, title, description, consultation_type) VALUES ($slot_id, $uid, '$title', '$desc', '$consultation_type')");
-    $new_booking_id = $conn->insert_id;
-    $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
-    notifyBookingEvent($conn, $new_booking_id, 'created');
+    // Check if the slot is still Open before booking
+    $check_slot = $conn->query("SELECT id FROM slots WHERE id=$slot_id AND status='Open'");
+    if ($check_slot && $check_slot->num_rows > 0) {
+        if ($conn->query("INSERT INTO bookings (slot_id, student_id, title, description, consultation_type) VALUES ($slot_id, $uid, '$title', '$desc', '$consultation_type')")) {
+            $new_booking_id = $conn->insert_id;
+            $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
+            notifyBookingEvent($conn, $new_booking_id, 'created');
+            header("Location: find_slot.php?booked=1");
+            exit();
+        } else {
+            $msg = "Error submitting booking: " . $conn->error;
+        }
+    } else {
+        $msg = "This slot has already been booked.";
+    }
+}
+
+if (isset($_GET['booked'])) {
     $msg = "Consultation request submitted successfully!";
 }
 

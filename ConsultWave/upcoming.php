@@ -85,6 +85,7 @@ $upcoming = $conn->query($sql);
         <?php if ($upcoming->num_rows > 0): ?>
             <div class="slot-grid">
                 <?php while($row = $upcoming->fetch_assoc()): ?>
+                <?php $ctype = ($row['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual'; ?>
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                         <span style="font-size:12px; font-weight:600; color:#694d75; background:#f3eff6; padding:4px 10px; border-radius:6px;">
@@ -93,7 +94,12 @@ $upcoming = $conn->query($sql);
                         <span class="badge badge-Approved">Confirmed</span>
                     </div>
 
-                    <h3 style="font-size:18px; margin-bottom:6px;"><?= htmlspecialchars($row['title']) ?></h3>
+                    <h3 style="font-size:18px; margin-bottom:6px;">
+                        <?= htmlspecialchars($row['title']) ?>
+                        <span style="font-size:11px; background:<?= $ctype === 'Group' ? '#fef3c7' : '#eef2ff' ?>; color:<?= $ctype === 'Group' ? '#92400e' : '#3730a3' ?>; padding:2px 8px; border-radius:4px; margin-left:6px;">
+                            <?= $ctype ?>
+                        </span>
+                    </h3>
                     <p style="font-size:13px; color:#665d6e; margin-bottom:12px;">
                         <?= $role == 'student' ? 'Lecturer:' : 'Student:' ?> 
                         <strong><?= htmlspecialchars($row['partner_name']) ?></strong> (<?= htmlspecialchars($row['partner_email']) ?>)

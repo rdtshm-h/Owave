@@ -14,8 +14,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
     $slot_id = intval($_POST['slot_id']);
     $title = $conn->real_escape_string($_POST['title']);
     $desc = $conn->real_escape_string($_POST['description']);
+    $consultation_type = (isset($_POST['consultation_type']) && $_POST['consultation_type'] === 'Group')
+        ? 'Group'
+        : 'Individual';
 
-    $conn->query("INSERT INTO bookings (slot_id, student_id, title, description) VALUES ($slot_id, $uid, '$title', '$desc')");
+    $conn->query("INSERT INTO bookings (slot_id, student_id, title, description, consultation_type) VALUES ($slot_id, $uid, '$title', '$desc', '$consultation_type')");
     $new_booking_id = $conn->insert_id;
     $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
     notifyBookingEvent($conn, $new_booking_id, 'created');
@@ -127,6 +130,20 @@ $slots = $conn->query($query);
                 <form method="POST" style="border-top:1px solid #f0ecf5; padding-top:12px;">
                     <input type="hidden" name="slot_id" value="<?= $s['id'] ?>">
                     <div class="form-group" style="margin-bottom:8px;">
+                        <label style="display:block; font-size:12px; margin-bottom:4px;">Consultation as</label>
+                        <div style="display:flex; gap:8px;">
+                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:7px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:12px;">
+                                <input type="radio" name="consultation_type" value="Individual" checked> Individual
+                            </label>
+                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:7px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:12px;">
+                                <input type="radio" name="consultation_type" value="Group" onchange="this.closest('form').querySelector('.group-note').style.display='block';"> Group
+                            </label>
+                        </div>
+                        <small class="group-note" style="display:none; color:#92400e; font-size:11px; margin-top:4px;">
+                            * Note: Maximum 5 persons per group consultation.
+                        </small>
+                    </div>
+                    <div class="form-group" style="margin-bottom:8px;">
                         <input type="text" name="title" placeholder="Topic (e.g., FYP Proposal)" required>
                     </div>
                     <div class="form-group" style="margin-bottom:8px;">
@@ -136,11 +153,6 @@ $slots = $conn->query($query);
                 </form>
             </div>
             <?php endwhile; ?>
-        </div>
-    </div>
-</div>
-</body>
-</html>
         </div>
     </div>
 </div>

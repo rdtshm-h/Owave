@@ -46,8 +46,17 @@ $school = in_array($school_raw, $schools, true) ? $conn->real_escape_string($sch
 $date = isset($_GET['date']) ? $conn->real_escape_string($_GET['date']) : '';
 $mode = isset($_GET['mode']) ? $conn->real_escape_string($_GET['mode']) : '';
 
-$query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school FROM slots s JOIN users u ON s.lecturer_id=u.id WHERE s.status='Open' AND s.slot_date >= CURDATE()";
-if ($search) $query .= " AND u.full_name LIKE '%$search%'";
+$query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school
+          FROM slots s
+          JOIN users u ON s.lecturer_id = u.id
+          WHERE s.status = 'Open'
+            AND s.slot_date >= CURDATE()
+            AND NOT EXISTS (
+                SELECT 1 FROM bookings b
+                WHERE b.slot_id = s.id
+                  AND b.status IN ('Pending', 'Approved', 'Rescheduled')
+            )";
+            if ($search) $query .= " AND u.full_name LIKE '%$search%'";
 if ($school) $query .= " AND u.school = '$school'";
 if ($date) $query .= " AND s.slot_date = '$date'";
 if ($mode) $query .= " AND s.mode = '$mode'";

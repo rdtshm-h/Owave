@@ -13,7 +13,7 @@ while ($row = $res->fetch_assoc()) {
     $bid = (int) $row['id'];
 
     $conn->begin_transaction();
-    $conn->query("UPDATE bookings SET status = 'Cancelled' WHERE id = $bid AND status = 'Pending'");
+    $conn->query("UPDATE bookings SET status = 'Auto-Cancelled' WHERE id = $bid AND status = 'Pending'");
 
     if ($conn->affected_rows !== 1) {   // someone approved/rejected it in the meantime
         $conn->rollback();

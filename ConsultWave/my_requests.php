@@ -1,6 +1,23 @@
 <?php
 include 'db.php';
 require_once 'notification.php';
+// Auto-cancel Pending requests older than 3 days
+$expired = $conn->query(
+    "SELECT id, slot_id FROM bookings
+     WHERE status = 'Pending' AND created_at <= (NOW() - INTERVAL 3 DAY)"
+);
+if ($expired && $expired->num_rows > 0) {
+    while ($ex = $expired->fetch_assoc()) {
+        $ex_bid = (int) $ex['id'];
+        $conn->query("UPDATE bookings SET status = 'Auto-Cancelled' WHERE id = $ex_bid AND status = 'Pending'");
+        if ($conn->affected_rows === 1) {
+            if (!empty($ex['slot_id'])) {
+                $conn->query("UPDATE slots SET status = 'Open' WHERE id = " . (int) $ex['slot_id']);
+            }
+            notifyBookingEvent($conn, $ex_bid, 'auto_cancelled');
+        }
+    }
+}
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php"); exit();
 }
@@ -88,7 +105,11 @@ $sql = "SELECT b.*,
         LEFT JOIN slots s ON b.slot_id = s.id
         JOIN users u ON COALESCE(s.lecturer_id, b.lecturer_id) = u.id
         WHERE b.student_id = $uid";
-if ($filter) $sql .= " AND b.status = '$filter'";
+if ($filter === 'Cancelled') {
+    $sql .= " AND b.status IN ('Cancelled', 'Auto-Cancelled')";
+} elseif ($filter) {
+    $sql .= " AND b.status = '$filter'";
+}
 $sql .= " ORDER BY b.id DESC";
 $requests = $conn->query($sql);
 ?>

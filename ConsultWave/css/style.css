@@ -603,3 +603,8 @@ h2,
     color: #4a2e56;
     font-weight: 600;
 }
+
+.badge-Auto-Cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+}

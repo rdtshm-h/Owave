@@ -161,20 +161,26 @@ $slots = $conn->query($query);
                 </p>
                 <form method="POST" style="border-top:1px solid #f0ecf5; padding-top:12px;">
                     <input type="hidden" name="slot_id" value="<?= $s['id'] ?>">
-                    <div class="form-group" style="margin-bottom:8px;">
-                        <label style="display:block; font-size:12px; margin-bottom:4px;">Consultation as</label>
-                        <div style="display:flex; gap:8px;">
-                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:7px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:12px;">
-                                <input type="radio" name="consultation_type" value="Individual" checked> Individual
-                            </label>
-                            <label style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:7px; border:1px solid #d8d0e0; border-radius:8px; cursor:pointer; font-size:12px;">
-                                <input type="radio" name="consultation_type" value="Group" onchange="this.closest('form').querySelector('.group-note').style.display='block';"> Group
-                            </label>
-                        </div>
-                        <small class="group-note" style="display:none; color:#92400e; font-size:11px; margin-top:4px;">
-                            * Note: Maximum 5 persons per group consultation.
-                        </small>
-                    </div>
+                    <div class="form-group" style="margin-bottom:10px;">
+    <label style="display:block; font-size:12px; margin-bottom:6px;">Consultation as</label>
+    <div style="display:flex; gap:8px;">
+        <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0; border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
+            <input type="radio" name="consultation_type" value="Individual" checked
+                   style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
+                   onchange="this.closest('form').querySelector('.group-note').style.display='none';">
+            Individual
+        </label>
+        <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0; border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
+            <input type="radio" name="consultation_type" value="Group"
+                   style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
+                   onchange="this.closest('form').querySelector('.group-note').style.display='block';">
+            Group
+        </label>
+    </div>
+    <small class="group-note" style="display:none; color:#92400e; font-size:11px; margin-top:4px;">
+        * Maximum 5 persons per group consultation.
+    </small>
+</div>
                     <div class="form-group" style="margin-bottom:8px;">
                         <input type="text" name="title" placeholder="Topic (e.g., FYP Proposal)" required>
                     </div>

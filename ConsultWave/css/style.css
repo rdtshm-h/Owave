@@ -567,3 +567,39 @@ h2,
 .nav-links a[href="lecturer_requests.php"] {
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
 }
+
+.consult-type-group {
+    display: flex;
+    gap: 10px;
+}
+
+.consult-type-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1.5px solid #d8d0e0;
+    border-radius: 8px;
+    background: #fff;
+    color: #4f4657;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s ease;
+}
+
+.consult-type-option input[type="radio"] {
+    width: auto !important;
+    margin: 0;
+    accent-color: #694d75;
+}
+
+.consult-type-option:has(input[type="radio"]:checked) {
+    border-color: #694d75;
+    background: #f3eff6;
+    color: #4a2e56;
+    font-weight: 600;
+}

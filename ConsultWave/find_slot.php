@@ -43,8 +43,8 @@ if (isset($_GET['booked'])) {
 }
 
 // Filters
-$lecturer_id = isset($_GET['lecturer']) ? intval($_GET['lecturer']) : 0;
-$search = isset($_GET['lecturer']) ? $conn->real_escape_string($_GET['lecturer']) : '';
+$lecturer_name = isset($_GET['lecturer']) ? trim($_GET['lecturer']) : '';
+$lecturer_esc  = $conn->real_escape_string($lecturer_name);
 $school_raw = isset($_GET['school']) ? $_GET['school'] : '';
 $school = in_array($school_raw, $schools, true) ? $conn->real_escape_string($school_raw) : '';
 $date = isset($_GET['date']) ? $conn->real_escape_string($_GET['date']) : '';
@@ -60,7 +60,7 @@ $query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school
                 WHERE b.slot_id = s.id
                   AND b.status IN ('Pending', 'Approved', 'Rescheduled')
             )";
-            if ($lecturer_id) $query .= " AND s.lecturer_id = $lecturer_id";
+            if ($lecturer_esc !== '') $query .= " AND u.full_name LIKE '%$lecturer_esc%'";
 if ($school) $query .= " AND u.school = '$school'";
 if ($date) $query .= " AND s.slot_date = '$date'";
 if ($mode) $query .= " AND s.mode = '$mode'";
@@ -107,16 +107,16 @@ $slots = $conn->query($query);
         <div class="card">
             <form method="GET" style="display:grid; grid-template-columns: repeat(4, 1fr) auto; gap:12px; align-items:end;">
                 <div class="form-group" style="margin:0;">
-    <label>Select Lecturer</label>
-    <select name="lecturer">
-        <option value="">All lecturers</option>
-        <?php while($l = $lecturers->fetch_assoc()): ?>
-            <option value="<?= $l['id'] ?>" <?= $lecturer_id === (int)$l['id'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($l['full_name']) ?>
-            </option>
-        <?php endwhile; ?>
-    </select>
-</div>
+                    <label>Lecturer</label>
+                    <input type="text" name="lecturer" list="lecturer-list"
+                           placeholder="Search or select lecturer..."
+                           value="<?= htmlspecialchars($lecturer_name) ?>">
+                    <datalist id="lecturer-list">
+                        <?php while($l = $lecturers->fetch_assoc()): ?>
+                            <option value="<?= htmlspecialchars($l['full_name']) ?>">
+                        <?php endwhile; ?>
+                    </datalist>
+                </div>
                 <div class="form-group" style="margin:0;">
                     <label>School</label>
                     <select name="school">

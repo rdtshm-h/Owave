@@ -20,9 +20,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
         : 'Individual';
 
     // Check if the slot is still Open before booking
-    $check_slot = $conn->query("SELECT id FROM slots WHERE id=$slot_id AND status='Open'");
+    $check_slot = $conn->query("SELECT id, lecturer_id FROM slots WHERE id=$slot_id AND status='Open'");
     if ($check_slot && $check_slot->num_rows > 0) {
-        if ($conn->query("INSERT INTO bookings (slot_id, student_id, title, description, consultation_type) VALUES ($slot_id, $uid, '$title', '$desc', '$consultation_type')")) {
+        $slot_data = $check_slot->fetch_assoc();
+        $lecturer_id = (int) $slot_data['lecturer_id'];
+        if ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
             $new_booking_id = $conn->insert_id;
             $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
             notifyBookingEvent($conn, $new_booking_id, 'created');

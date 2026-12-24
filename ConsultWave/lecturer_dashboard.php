@@ -9,8 +9,17 @@ $approved = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b
 $pending = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE s.lecturer_id=$uid AND b.status='Pending'")->fetch_assoc()['c'];
 $open = $conn->query("SELECT COUNT(*) as c FROM slots WHERE lecturer_id=$uid AND status='Open'")->fetch_assoc()['c'];
 
-$recent = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, u.full_name as student FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON b.student_id=u.id WHERE s.lecturer_id=$uid ORDER BY b.id DESC LIMIT 3");
-$next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.location_or_link, u.full_name as student FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON b.student_id=u.id WHERE s.lecturer_id=$uid AND b.status='Approved' AND s.slot_date >= CURDATE() ORDER BY s.slot_date ASC LIMIT 1")->fetch_assoc();
+$recent = $conn->query("SELECT b.*, 
+    COALESCE(s.slot_date, b.requested_date) AS slot_date, 
+    COALESCE(s.start_time, b.requested_start) AS start_time, 
+    COALESCE(s.end_time, b.requested_end) AS end_time, 
+    u.full_name AS student 
+    FROM bookings b 
+    LEFT JOIN slots s ON b.slot_id = s.id 
+    JOIN users u ON b.student_id = u.id 
+    WHERE COALESCE(s.lecturer_id, b.lecturer_id) = $uid 
+    ORDER BY b.id DESC LIMIT 3");
+    $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.location_or_link, u.full_name as student FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN users u ON b.student_id=u.id WHERE s.lecturer_id=$uid AND b.status='Approved' AND s.slot_date >= CURDATE() ORDER BY s.slot_date ASC LIMIT 1")->fetch_assoc();
 ?>
 <!DOCTYPE html>
 <html lang="en">

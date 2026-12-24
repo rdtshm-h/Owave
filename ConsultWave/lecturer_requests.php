@@ -15,6 +15,11 @@ if ($expired && $expired->num_rows > 0) {
                 $conn->query("UPDATE slots SET status = 'Open' WHERE id = " . (int) $ex['slot_id']);
             }
             notifyBookingEvent($conn, $ex_bid, 'auto_cancelled');
+            $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
+if (!empty($slot_row['slot_id'])) {
+    $new_slot_status = ($action === 'Approved') ? 'Booked' : 'Open';
+    $conn->query("UPDATE slots SET status='$new_slot_status' WHERE id=" . (int)$slot_row['slot_id']);
+}
         }
     }
 }

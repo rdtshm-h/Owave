@@ -168,6 +168,7 @@ $slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_
     </div>
 
     <div class="main-content">
+        <?php include 'back_button.php'; ?>
         <div class="top-header">
             <div>
                 <div class="role-tag">Lecturer Workspace</div>

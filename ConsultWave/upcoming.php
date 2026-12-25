@@ -87,6 +87,7 @@ $upcoming = $conn->query($sql);
     </div>
 
     <div class="main-content">
+        <?php include 'back_button.php'; ?>
         <div class="top-header">
             <div>
                 <div class="role-tag"><?= ucfirst($role) ?> Workspace</div>

@@ -6,7 +6,13 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
 $uid = $_SESSION['user_id'];
 
 $approved = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE s.lecturer_id=$uid AND b.status='Approved'")->fetch_assoc()['c'];
-$pending = $conn->query("SELECT COUNT(*) as c FROM bookings b JOIN slots s ON b.slot_id=s.id WHERE s.lecturer_id=$uid AND b.status='Pending'")->fetch_assoc()['c'];
+$pending = $conn->query("
+    SELECT COUNT(*) AS c
+    FROM bookings b
+    LEFT JOIN slots s ON b.slot_id = s.id
+    WHERE COALESCE(s.lecturer_id, b.lecturer_id) = $uid
+      AND b.status IN ('Pending', 'Rescheduled')
+")->fetch_assoc()['c'];
 $open = $conn->query("SELECT COUNT(*) as c FROM slots WHERE lecturer_id=$uid AND status='Open'")->fetch_assoc()['c'];
 
 $recent = $conn->query("SELECT b.*, 

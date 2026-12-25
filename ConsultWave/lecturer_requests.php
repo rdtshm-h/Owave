@@ -21,9 +21,12 @@ if ($expired && $expired->num_rows > 0) {
 }
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
-    header("Location: login.php"); exit();
+    header("Location: login.php");
+    exit();
 }
+
 $uid = $_SESSION['user_id'];
+$msg = "";
 
 // Approve or Reject Request (handles Pending AND Rescheduled)
 if (isset($_GET['action']) && isset($_GET['id'])) {
@@ -38,34 +41,44 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     }
 
     notifyBookingEvent($conn, $bid, $action == 'Approved' ? 'approved' : 'rejected');
-    header("Location: lecturer_requests.php"); exit();
+    header("Location: lecturer_requests.php");
+    exit();
 }
 
-// Both students and lecturers can only reschedule when a booking is approved and at least 2 hours before the consultation start time
+// Lecturer Reschedule (Only allowed if Approved AND >= 2 hours before start)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])) {
-    $bid = intval($_POST['booking_id']);
-    $new_date = $_POST['new_date'];
-    $new_start = $_POST['new_start'];
-    $new_end = $_POST['new_end'];
-    $note = $conn->real_escape_string($_POST['reschedule_note']);
+    $bid       = intval($_POST['booking_id']);
+    $new_date  = $_POST['new_date'] ?? '';
+    $new_start = $_POST['new_start'] ?? '';
+    $new_end   = $_POST['new_end'] ?? '';
+    $note      = $conn->real_escape_string(trim($_POST['reschedule_note'] ?? ''));
 
     $check = $conn->query("
         SELECT b.*,
-               COALESCE(s.slot_date, b.requested_date) AS current_date,
-               COALESCE(s.start_time, b.requested_start) AS current_start
+               COALESCE(s.slot_date, b.requested_date) AS cur_date,
+               COALESCE(s.start_time, b.requested_start) AS cur_start
         FROM bookings b
         LEFT JOIN slots s ON b.slot_id = s.id
         WHERE b.id = $bid AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid AND b.status = 'Approved'
     ");
-    if ($check && $check->num_rows > 0) {
-        $row = $check->fetch_assoc();
-        $consult_ts = strtotime($row['current_date'] . ' ' . $row['current_start']);
 
-        if ($consult_ts - time() >= 7200 && $new_end > $new_start) {
+    if (!$check) {
+        $msg = "SQL Error (check): " . $conn->error;
+    } elseif ($check->num_rows === 0) {
+        $msg = "Cannot reschedule: booking #$bid is not Approved or does not belong to you.";
+    } else {
+        $row = $check->fetch_assoc();
+        $consult_ts = strtotime($row['cur_date'] . ' ' . $row['cur_start']);
+
+        if ($consult_ts === false || ($consult_ts - time()) < 7200) {
+            $msg = "Cannot reschedule: must be at least 2 hours before the consultation time.";
+        } elseif ($new_end <= $new_start) {
+            $msg = "End time must be later than start time.";
+        } else {
             if (!empty($row['slot_id'])) {
                 $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$row['slot_id']);
             }
-            $conn->query("UPDATE bookings SET 
+            $upd = $conn->query("UPDATE bookings SET 
                 slot_id = NULL,
                 lecturer_id = $uid,
                 requested_date = '$new_date',
@@ -74,10 +87,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])
                 reschedule_note = 'Rescheduled by Lecturer: $note',
                 status = 'Rescheduled'
                 WHERE id = $bid");
-            notifyBookingEvent($conn, $bid, 'rescheduled', 'lecturer');
+
+            if (!$upd) {
+                $msg = "SQL Error (update): " . $conn->error;
+            } else {
+                notifyBookingEvent($conn, $bid, 'rescheduled', 'lecturer');
+                $msg = "Reschedule request submitted successfully!";
+            }
         }
     }
-    header("Location: lecturer_requests.php"); exit();
 }
 
 $requests = $conn->query("SELECT b.*, 
@@ -134,11 +152,13 @@ $requests = $conn->query("SELECT b.*,
             <?php include 'bell.php'; ?>
         </div>
 
+        <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>
+
         <?php while($r = $requests->fetch_assoc()): ?>
         <?php
-        $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
-        $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
-        $can_reschedule = ($r['status'] === 'Approved' && ($consult_ts - time()) >= 7200);
+            $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
+            $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
+            $can_reschedule = ($r['status'] === 'Approved' && ($consult_ts - time()) >= 7200);
         ?>
         <div class="card" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -177,6 +197,10 @@ $requests = $conn->query("SELECT b.*,
                         <button onclick="toggleBox('lec_resched_<?= $r['id'] ?>')" style="background:#e0e7ff; color:#3730a3; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
                             Reschedule
                         </button>
+                    <?php elseif($r['status'] === 'Rescheduled'): ?>
+                        <span style="display:inline-block; margin-top:6px; background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:600;">
+                            Reschedule Pending
+                        </span>
                     <?php elseif($r['status'] == 'Approved'): ?>
                         <small style="color:#7d6b85; font-size:11px;">Reschedule closed (&lt;2h)</small>
                     <?php endif; ?>

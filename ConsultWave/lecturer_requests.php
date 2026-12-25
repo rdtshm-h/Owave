@@ -41,7 +41,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     header("Location: lecturer_requests.php"); exit();
 }
 
-// Lecturer Reschedule (Only allowed if Approved AND >= 2 hours before start)
+// Both students and lecturers can only reschedule when a booking is approved and at least 2 hours before the consultation start time
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])) {
     $bid = intval($_POST['booking_id']);
     $new_date = $_POST['new_date'];

@@ -59,9 +59,9 @@ $recent = $conn->query("SELECT b.*,
         </div>
 
         <div class="banner-card">
-            <small>Your Academic Time, Simplified</small>
-            <h3>Make room for better guidance.</h3>
-            <p>Share availability, respond to requests, and keep your schedule in view.</p>
+            <small>Your Consultation Desk</small>
+            <h3>Manage Student Consultation.</h3>
+            <p>Share availability, review incoming bookings and update open times in one place.</p>
         </div>
 
         <div class="stats-grid">

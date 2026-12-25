@@ -45,7 +45,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     }
 }
 
-// 2. Handle Reschedule (Constraint: Only allowed if current status is 'Approved')
+// 2. Handle Reschedule (Constraint: Only allowed if Approved AND >= 2 hours before start)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking'])) {
     $bid = intval($_POST['booking_id']);
     $new_date = $_POST['new_date'];
@@ -53,28 +53,39 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
     $new_end = $_POST['new_end'];
     $note = $conn->real_escape_string($_POST['reschedule_note']);
 
-    // Verify booking belongs to student AND is currently Approved
-    $check = $conn->query("SELECT * FROM bookings WHERE id=$bid AND student_id=$uid AND status='Approved'");
-    if ($check->num_rows > 0) {
+    $check = $conn->query("
+        SELECT b.*,
+               COALESCE(s.slot_date, b.requested_date) AS current_date,
+               COALESCE(s.start_time, b.requested_start) AS current_start
+        FROM bookings b
+        LEFT JOIN slots s ON b.slot_id = s.id
+        WHERE b.id = $bid AND b.student_id = $uid AND b.status = 'Approved'
+    ");
+    if ($check && $check->num_rows > 0) {
         $row = $check->fetch_assoc();
-        // If it was tied to a pre-made slot, re-open that old slot
-        if (!empty($row['slot_id'])) {
-            $conn->query("UPDATE slots SET status='Open' WHERE id=" . $row['slot_id']);
+        $consult_ts = strtotime($row['current_date'] . ' ' . $row['current_start']);
+
+        if ($consult_ts - time() < 7200) {
+            $msg = "Cannot reschedule: must be at least 2 hours before the consultation time.";
+        } elseif ($new_end <= $new_start) {
+            $msg = "End time must be later than start time.";
+        } else {
+            if (!empty($row['slot_id'])) {
+                $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$row['slot_id']);
+            }
+            $conn->query("UPDATE bookings SET 
+                slot_id = NULL,
+                requested_date = '$new_date',
+                requested_start = '$new_start',
+                requested_end = '$new_end',
+                reschedule_note = '$note',
+                status = 'Rescheduled'
+                WHERE id = $bid");
+            notifyBookingEvent($conn, $bid, 'rescheduled', 'student');
+            $msg = "Consultation rescheduled! Waiting for lecturer confirmation.";
         }
-        // Update booking with new proposed schedule and set status to 'Rescheduled'
-        $conn->query("UPDATE bookings SET 
-            slot_id = NULL,
-            requested_date = '$new_date',
-            requested_start = '$new_start',
-            requested_end = '$new_end',
-            reschedule_note = '$note',
-            status = 'Rescheduled'
-            WHERE id = $bid");
-        notifyBookingEvent($conn, $bid, 'rescheduled', 'student');
-        $msg = "Consultation rescheduled! Waiting for lecturer confirmation.";
     }
 }
-
 // 3. Handle Cancel
 if (isset($_GET['cancel'])) {
     $bid = intval($_GET['cancel']);
@@ -264,7 +275,10 @@ $requests = $conn->query($sql);
                 <div style="text-align:right;">
                     <span class="badge badge-<?= $r['status'] ?>"><?= $r['status'] ?></span><br><br>
                     
-                    <!-- CONSTRAINT: Reschedule ONLY allowed after Lecturer approves -->
+                    <!-- Both students and lecturers can only reschedule when a booking is approved and at least 2 hours before the consultation start time -->
+                    <?php
+                        $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
+                        $can_reschedule = ($r['status'] === 'Approved' && ($consult_ts - time()) >= 7200); ?>
                     <?php if($r['status'] == 'Approved'): ?>
                         <button onclick="toggleBox('resched_<?= $r['id'] ?>')" style="background:#e0e7ff; color:#3730a3; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; margin-right:6px;">
                             Reschedule

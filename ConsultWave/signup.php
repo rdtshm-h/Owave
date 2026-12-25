@@ -39,10 +39,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <body>
 <div class="auth-container">
     <div class="auth-left">
-        <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+        <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
         <div class="auth-hero">
-            <small style="font-size:10px; letter-spacing:1px; color:#7d6b85;">SUPPORT TODAY, BRIGHTER TOMORROWS</small>
-            <h1>Join a community that values curious minds.</h1>
+            <small style="font-size:10px; letter-spacing:1px; color:#7d6b85;">Lets Join Our Community.</small>
+            <h1>BOOK.MEET.DONE</h1>
             <p>Create your account to connect with students and lecturers through meaningful academic conversations.</p>
         </div>
         <div></div>

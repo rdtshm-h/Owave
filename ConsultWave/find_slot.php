@@ -77,7 +77,7 @@ $slots = $conn->query($query);
 <div class="dashboard-layout">
     <div class="sidebar">
         <div>
-            <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
             <div class="nav-section-title">Workspace</div>
             <div class="nav-links">
                 <a href="student_dashboard.php">Overview</a>

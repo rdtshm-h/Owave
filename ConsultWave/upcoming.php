@@ -45,7 +45,7 @@ $upcoming = $conn->query($sql);
     <!-- Dynamic Sidebar based on Role -->
     <div class="sidebar">
         <div>
-            <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
             <div class="nav-section-title">Workspace</div>
             <div class="nav-links">
                 <?php if ($role == 'student'): ?>

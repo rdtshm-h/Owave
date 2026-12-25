@@ -51,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     }
 }
 
-// 2. Handle Reschedule (Only allowed if Approved AND >= 2 hours before start)
+// 2. Handle Reschedule (Only allowed ONCE, if Approved AND >= 2 hours before start)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking'])) {
     $bid       = intval($_POST['booking_id']);
     $new_date  = $_POST['new_date'] ?? '';
@@ -76,7 +76,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
         $row = $check->fetch_assoc();
         $consult_ts = strtotime($row['cur_date'] . ' ' . $row['cur_start']);
 
-        if ($consult_ts === false || ($consult_ts - time()) < 7200) {
+        if (!empty($row['reschedule_note'])) {
+            $msg = "Cannot reschedule: this booking has already been rescheduled once.";
+        } elseif ($consult_ts === false || ($consult_ts - time()) < 7200) {
             $msg = "Cannot reschedule: must be at least 2 hours before the consultation time.";
         } elseif ($new_end <= $new_start) {
             $msg = "End time must be later than start time.";
@@ -252,12 +254,12 @@ $requests = $conn->query($sql);
 
         <!-- Status Filter Tabs -->
         <div style="margin-bottom:20px; display:flex; gap:16px; font-size:13px;">
-            <a href="my_requests.php" style="color:#694d75; font-weight:600; text-decoration:none;">All</a>
-            <a href="?status=Pending" style="color:#665d6e; text-decoration:none;">Pending</a>
-            <a href="?status=Approved" style="color:#665d6e; text-decoration:none;">Approved</a>
-            <a href="?status=Rescheduled" style="color:#665d6e; text-decoration:none;">Rescheduled</a>
-            <a href="?status=Rejected" style="color:#665d6e; text-decoration:none;">Rejected</a>
-            <a href="?status=Cancelled" style="color:#665d6e; text-decoration:none;">Cancelled</a>
+            <a href="my_requests.php" style="text-decoration:none; color:<?= $filter === '' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === '' ? '700' : '400' ?>;">All</a>
+            <a href="?status=Pending" style="text-decoration:none; color:<?= $filter === 'Pending' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Pending' ? '700' : '400' ?>;">Pending</a>
+            <a href="?status=Approved" style="text-decoration:none; color:<?= $filter === 'Approved' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Approved' ? '700' : '400' ?>;">Approved</a>
+            <a href="?status=Rescheduled" style="text-decoration:none; color:<?= $filter === 'Rescheduled' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Rescheduled' ? '700' : '400' ?>;">Rescheduled</a>
+            <a href="?status=Rejected" style="text-decoration:none; color:<?= $filter === 'Rejected' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Rejected' ? '700' : '400' ?>;">Rejected</a>
+            <a href="?status=Cancelled" style="text-decoration:none; color:<?= $filter === 'Cancelled' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Cancelled' ? '700' : '400' ?>;">Cancelled</a>
         </div>
 
         <!-- Request List -->
@@ -265,7 +267,8 @@ $requests = $conn->query($sql);
         <?php
             $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
             $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
-            $can_reschedule = ($r['status'] === 'Approved' && ($consult_ts - time()) >= 7200);
+            $already_rescheduled = !empty($r['reschedule_note']);
+            $can_reschedule = ($r['status'] === 'Approved' && !$already_rescheduled && ($consult_ts - time()) >= 7200);
         ?>
         <div class="card" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -305,6 +308,8 @@ $requests = $conn->query($sql);
                         <span style="display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600;">
                             Reschedule Pending
                         </span>
+                    <?php elseif ($r['status'] === 'Approved' && $already_rescheduled): ?>
+                        <small style="color:#7d6b85; font-size:11px;">Already rescheduled</small>
                     <?php elseif ($r['status'] === 'Approved'): ?>
                         <small style="color:#7d6b85; font-size:11px;">Reschedule closed (&lt;2h)</small>
                     <?php endif; ?>
@@ -315,7 +320,7 @@ $requests = $conn->query($sql);
                 </div>
             </div>
 
-            <!-- Hidden Inline Reschedule Form (Only rendered when Approved & >= 2h before start) -->
+            <!-- Hidden Inline Reschedule Form (Only rendered when Approved, not yet rescheduled & >= 2h before start) -->
             <?php if ($can_reschedule): ?>
             <div id="resched_<?= $r['id'] ?>" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid #ebe6f0;">
                 <form method="POST" style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.5fr auto; gap:10px; align-items:end;">
@@ -346,3 +351,4 @@ $requests = $conn->query($sql);
 </div>
 </body>
 </html>
+

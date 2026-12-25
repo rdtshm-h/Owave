@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
 require_once 'notification.php';
+
 // Auto-cancel Pending requests older than 3 days
 $expired = $conn->query(
     "SELECT id, slot_id FROM bookings
@@ -15,14 +16,10 @@ if ($expired && $expired->num_rows > 0) {
                 $conn->query("UPDATE slots SET status = 'Open' WHERE id = " . (int) $ex['slot_id']);
             }
             notifyBookingEvent($conn, $ex_bid, 'auto_cancelled');
-            $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
-if (!empty($slot_row['slot_id'])) {
-    $new_slot_status = ($action === 'Approved') ? 'Booked' : 'Open';
-    $conn->query("UPDATE slots SET status='$new_slot_status' WHERE id=" . (int)$slot_row['slot_id']);
-}
         }
     }
 }
+
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
     header("Location: login.php"); exit();
 }
@@ -33,18 +30,18 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     $bid = intval($_GET['id']);
     $action = $_GET['action'] == 'approve' ? 'Approved' : 'Rejected';
     $conn->query("UPDATE bookings SET status='$action' WHERE id=$bid");
-    
-    if ($action == 'Rejected') {
-        $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
-        if (!empty($slot_row['slot_id'])) {
-            $conn->query("UPDATE slots SET status='Open' WHERE id=" . $slot_row['slot_id']);
-        }
+
+    $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
+    if (!empty($slot_row['slot_id'])) {
+        $new_slot_status = ($action === 'Approved') ? 'Booked' : 'Open';
+        $conn->query("UPDATE slots SET status='$new_slot_status' WHERE id=" . (int)$slot_row['slot_id']);
     }
+
     notifyBookingEvent($conn, $bid, $action == 'Approved' ? 'approved' : 'rejected');
     header("Location: lecturer_requests.php"); exit();
 }
 
-// Lecturer Reschedule (Only allowed if status == 'Approved')
+// Lecturer Reschedule (Only allowed if Approved AND >= 2 hours before start)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])) {
     $bid = intval($_POST['booking_id']);
     $new_date = $_POST['new_date'];
@@ -52,22 +49,33 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])
     $new_end = $_POST['new_end'];
     $note = $conn->real_escape_string($_POST['reschedule_note']);
 
-    $check = $conn->query("SELECT * FROM bookings WHERE id=$bid AND status='Approved'");
-    if ($check->num_rows > 0) {
+    $check = $conn->query("
+        SELECT b.*,
+               COALESCE(s.slot_date, b.requested_date) AS current_date,
+               COALESCE(s.start_time, b.requested_start) AS current_start
+        FROM bookings b
+        LEFT JOIN slots s ON b.slot_id = s.id
+        WHERE b.id = $bid AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid AND b.status = 'Approved'
+    ");
+    if ($check && $check->num_rows > 0) {
         $row = $check->fetch_assoc();
-        if (!empty($row['slot_id'])) {
-            $conn->query("UPDATE slots SET status='Open' WHERE id=" . $row['slot_id']);
-        }
-        $conn->query("UPDATE bookings SET 
-            slot_id = NULL,
-            lecturer_id = $uid,
-            requested_date = '$new_date',
-            requested_start = '$new_start',
-            requested_end = '$new_end',
-            reschedule_note = 'Rescheduled by Lecturer: $note',
-            status = 'Rescheduled'
-            WHERE id = $bid");
+        $consult_ts = strtotime($row['current_date'] . ' ' . $row['current_start']);
+
+        if ($consult_ts - time() >= 7200 && $new_end > $new_start) {
+            if (!empty($row['slot_id'])) {
+                $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$row['slot_id']);
+            }
+            $conn->query("UPDATE bookings SET 
+                slot_id = NULL,
+                lecturer_id = $uid,
+                requested_date = '$new_date',
+                requested_start = '$new_start',
+                requested_end = '$new_end',
+                reschedule_note = 'Rescheduled by Lecturer: $note',
+                status = 'Rescheduled'
+                WHERE id = $bid");
             notifyBookingEvent($conn, $bid, 'rescheduled', 'lecturer');
+        }
     }
     header("Location: lecturer_requests.php"); exit();
 }
@@ -127,7 +135,11 @@ $requests = $conn->query("SELECT b.*,
         </div>
 
         <?php while($r = $requests->fetch_assoc()): ?>
-        <?php $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual'; ?>
+        <?php
+        $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
+        $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
+        $can_reschedule = ($r['status'] === 'Approved' && ($consult_ts - time()) >= 7200);
+        ?>
         <div class="card" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
@@ -156,22 +168,22 @@ $requests = $conn->query("SELECT b.*,
                 <div style="text-align:right;">
                     <span class="badge badge-<?= $r['status'] ?>"><?= $r['status'] ?></span><br><br>
                     
-                    <!-- Approve/Reject works for both initial Pending requests and Rescheduled requests -->
                     <?php if($r['status'] == 'Pending' || $r['status'] == 'Rescheduled'): ?>
                         <a href="?action=approve&id=<?= $r['id'] ?>" class="btn-green" style="padding:6px 12px; font-size:12px;">Approve</a>
                         <a href="?action=reject&id=<?= $r['id'] ?>" style="padding:6px 12px; font-size:12px; background:#fee2e2; color:#b91c1c; border-radius:6px; text-decoration:none; font-weight:600;">Reject</a>
                     <?php endif; ?>
 
-                    <!-- CONSTRAINT: Reschedule ONLY allowed after booking is Approved -->
-                    <?php if($r['status'] == 'Approved'): ?>
+                    <?php if($can_reschedule): ?>
                         <button onclick="toggleBox('lec_resched_<?= $r['id'] ?>')" style="background:#e0e7ff; color:#3730a3; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
                             Reschedule
                         </button>
+                    <?php elseif($r['status'] == 'Approved'): ?>
+                        <small style="color:#7d6b85; font-size:11px;">Reschedule closed (&lt;2h)</small>
                     <?php endif; ?>
                 </div>
             </div>
 
-            <?php if($r['status'] == 'Approved'): ?>
+            <?php if($can_reschedule): ?>
             <div id="lec_resched_<?= $r['id'] ?>" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid #ebe6f0;">
                 <form method="POST" style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.5fr auto; gap:10px; align-items:end;">
                     <input type="hidden" name="booking_id" value="<?= $r['id'] ?>">

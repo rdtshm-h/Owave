@@ -33,7 +33,7 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
 <div class="dashboard-layout">
     <div class="sidebar">
         <div>
-            <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
             <div class="nav-section-title">Workspace</div>
             <div class="nav-links">
                 <a href="student_dashboard.php" class="active">Overview</a>
@@ -60,9 +60,9 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
         </div>
 
         <div class="banner-card">
-            <small>Your Academic Time, Simplified</small>
+            <small>Booking & Schedule</small>
             <h3>Need a conversation with your lecturer?</h3>
-            <p>Explore open times, share what you need to talk through, and track your request.</p>
+            <p>Browse open slots, send a custom request, and see when you're confirmed.</p>
         </div>
 
         <div class="stats-grid">

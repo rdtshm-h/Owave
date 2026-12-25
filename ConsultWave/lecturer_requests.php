@@ -101,7 +101,7 @@ $requests = $conn->query("SELECT b.*,
 <div class="dashboard-layout">
     <div class="sidebar">
         <div>
-            <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+            <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
             <div class="nav-section-title">Workspace</div>
             <div class="nav-links">
                 <a href="lecturer_dashboard.php">Overview</a>

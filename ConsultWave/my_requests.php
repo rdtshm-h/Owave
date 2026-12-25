@@ -311,7 +311,7 @@ $requests = $conn->query($sql);
                     <?php elseif ($r['status'] === 'Approved' && $already_rescheduled): ?>
                         <small style="color:#7d6b85; font-size:11px;">Already rescheduled</small>
                     <?php elseif ($r['status'] === 'Approved'): ?>
-                        <small style="color:#7d6b85; font-size:11px;">Reschedule closed (&lt;2h)</small>
+                        <small style="color:#7d6b85; font-size:11px;">Reschedule closed</small>
                     <?php endif; ?>
 
                     <?php if($r['status'] == 'Pending' || $r['status'] == 'Approved' || $r['status'] == 'Rescheduled'): ?>

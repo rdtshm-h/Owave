@@ -65,10 +65,19 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
             <p>Browse open slots, send a custom request, and see when you're confirmed.</p>
         </div>
 
-        <div class="stats-grid">
-            <div class="stat-card"><small>Upcoming approved</small><h2><?= $upcoming_count ?></h2></div>
-            <div class="stat-card"><small>Awaiting response</small><h2><?= $pending_count ?></h2></div>
-            <div class="stat-card"><small>Open slots</small><h2><?= $open_slots ?></h2></div>
+         <div class="stats-grid">
+            <a href="upcoming.php" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">
+                <small style="color:#7d6b85; text-decoration:none;">Upcoming approved</small>
+                <h2 style="color:#2b2333; text-decoration:none;"><?= $upcoming_count ?></h2>
+            </a>
+            <a href="my_requests.php?status=Pending" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">
+                <small style="color:#7d6b85; text-decoration:none;">Awaiting response</small>
+                <h2 style="color:#2b2333; text-decoration:none;"><?= $pending_count ?></h2>
+            </a>
+            <a href="find_slot.php" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">
+                <small style="color:#7d6b85; text-decoration:none;">Open slots</small>
+                <h2 style="color:#2b2333; text-decoration:none;"><?= $open_slots ?></h2>
+            </a>
         </div>
 
         <div class="two-col-grid">

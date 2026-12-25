@@ -34,14 +34,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <body>
 <div class="auth-container">
     <div class="auth-left">
-        <div class="brand-logo">CONSULTWAVE <span>ACADEMIC CONSULTATION SYSTEM</span></div>
+        <div class="brand-logo">CONSULTWAVE <span>CONSULTATION SYSTEM</span></div>
         <div class="auth-hero">
             <h1>Welcome to CONSULTWAVE</h1>
-            <p>A simpler way to connect students and lecturers for booking an academic slot.</p>
+            <p>book your time, and skip the back-and-forth emails.</p>
         </div>
         <div class="auth-features">
             <div class="feature-item"><strong>Book consultations</strong><br>Schedule at your convenience</div>
-            <div class="feature-item"><strong>Have meaningful conversations</strong><br>Connect directly with lecturers</div>
+            <div class="feature-item"><strong>Have conversations</strong><br>Connect directly with lecturers</div>
             <div class="feature-item"><strong>Make academic progress</strong><br>Track your upcoming sessions</div>
         </div>
     </div>

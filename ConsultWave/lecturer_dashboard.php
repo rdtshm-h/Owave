@@ -7,7 +7,19 @@ $uid = $_SESSION['user_id'];
 
 $approved = $conn->query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN slots s ON b.slot_id=s.id WHERE COALESCE(s.lecturer_id, b.lecturer_id)=$uid AND b.status='Approved'")->fetch_assoc()['c'];
 $pending = $conn->query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN slots s ON b.slot_id=s.id WHERE COALESCE(s.lecturer_id, b.lecturer_id)=$uid AND b.status IN ('Pending', 'Rescheduled')")->fetch_assoc()['c'];
-$open = $conn->query("SELECT COUNT(*) as c FROM slots WHERE lecturer_id=$uid AND status='Open'")->fetch_assoc()['c'];
+$open = $conn->query("
+    SELECT COUNT(*) as c
+    FROM slots
+    WHERE lecturer_id=$uid
+      AND status='Open'
+      AND (
+          (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) > 3600
+              AND TIMESTAMP(slot_date, end_time) > (NOW() + INTERVAL 1 HOUR))
+          OR
+          (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) <= 3600
+              AND TIMESTAMP(slot_date, start_time) > NOW())
+      )
+")->fetch_assoc()['c'];
 
 $recent = $conn->query("SELECT b.*, 
     COALESCE(s.slot_date, b.requested_date) AS slot_date, 

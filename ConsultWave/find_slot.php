@@ -54,7 +54,13 @@ $query = "SELECT s.*, u.full_name as lecturer_name, u.school as lecturer_school
           FROM slots s
           JOIN users u ON s.lecturer_id = u.id
           WHERE s.status = 'Open'
-            AND s.slot_date >= CURDATE()
+            AND (
+                (TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) > 3600
+                    AND TIMESTAMP(s.slot_date, s.end_time) > (NOW() + INTERVAL 1 HOUR))
+                OR
+                (TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) <= 3600
+                    AND TIMESTAMP(s.slot_date, s.start_time) > NOW())
+            )
             AND NOT EXISTS (
                 SELECT 1 FROM bookings b
                 WHERE b.slot_id = s.id

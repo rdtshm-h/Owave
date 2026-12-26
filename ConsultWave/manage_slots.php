@@ -138,7 +138,18 @@ if (isset($_GET['delete_slot'])) {
 }
 
 $unavailable = $conn->query("SELECT * FROM unavailable_dates WHERE lecturer_id=$uid ORDER BY unavailable_date ASC");
-$slots = $conn->query("SELECT * FROM slots WHERE lecturer_id=$uid ORDER BY slot_date ASC, start_time ASC");
+$slots = $conn->query("
+    SELECT * FROM slots
+    WHERE lecturer_id=$uid
+      AND (
+          status != 'Open'
+          OR (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) > 3600
+              AND TIMESTAMP(slot_date, end_time) > (NOW() + INTERVAL 1 HOUR))
+          OR (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) <= 3600
+              AND TIMESTAMP(slot_date, start_time) > NOW())
+      )
+    ORDER BY slot_date ASC, start_time ASC
+");
 ?>
 <!DOCTYPE html>
 <html lang="en">

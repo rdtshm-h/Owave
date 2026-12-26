@@ -11,7 +11,13 @@ $open_slots = $conn->query("
     SELECT COUNT(*) as c
     FROM slots
     WHERE status='Open'
-      AND slot_date >= CURDATE()
+      AND (
+          (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) > 3600
+              AND TIMESTAMP(slot_date, end_time) > (NOW() + INTERVAL 1 HOUR))
+          OR
+          (TIME_TO_SEC(TIMEDIFF(end_time, start_time)) <= 3600
+              AND TIMESTAMP(slot_date, start_time) > NOW())
+      )
       AND NOT EXISTS (
           SELECT 1 FROM bookings b
           WHERE b.slot_id = slots.id

@@ -42,6 +42,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
     }
 }
 
+// Show the success message after the redirect
+if (isset($_GET['booked'])) {
+    $msg = "Consultation request submitted successfully!";
+}
+
 // Filters
 $lecturer_name = isset($_GET['lecturer']) ? trim($_GET['lecturer']) : '';
 $lecturer_esc  = $conn->real_escape_string($lecturer_name);

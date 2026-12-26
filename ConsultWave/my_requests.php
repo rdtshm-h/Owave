@@ -275,7 +275,8 @@ $requests = $conn->query($sql);
         </div>
 
         <!-- Request List -->
-        <?php while($r = $requests->fetch_assoc()): ?>
+        <?php if ($requests && $requests->num_rows > 0): ?>
+            <?php while($r = $requests->fetch_assoc()): ?>
         <?php
             $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
             $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
@@ -359,6 +360,18 @@ $requests = $conn->query($sql);
             <?php endif; ?>
         </div>
         <?php endwhile; ?>
+        <?php else: ?>
+            <div class="card" style="text-align:center; padding:40px 24px; color:#7d6b85;">
+                <h3 style="margin-bottom:6px; color:#2b2333;">
+                    <?= $filter ? "No " . htmlspecialchars($filter) . " requests" : "No requests yet" ?>
+                </h3>
+                <p style="font-size:13px;">
+                    <?= $filter
+                        ? "You don't have any consultation requests under this status."
+                        : "Browse open slots or click + Request Custom Slot to book a consultation." ?>
+                </p>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 <script>

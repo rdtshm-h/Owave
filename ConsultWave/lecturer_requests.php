@@ -177,7 +177,8 @@ $requests = $conn->query("SELECT b.*,
     <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
 <?php endif; ?>
 
-        <?php while($r = $requests->fetch_assoc()): ?>
+        <?php if ($requests && $requests->num_rows > 0): ?>
+    <?php while($r = $requests->fetch_assoc()): ?>
         <?php
             $ctype = ($r['consultation_type'] ?? 'Individual') === 'Group' ? 'Group' : 'Individual';
             $consult_ts = strtotime($r['final_date'] . ' ' . $r['final_start']);
@@ -244,6 +245,12 @@ $requests = $conn->query("SELECT b.*,
             <?php endif; ?>
         </div>
         <?php endwhile; ?>
+<?php else: ?>
+    <div class="card" style="text-align:center; padding:40px 24px; color:#7d6b85;">
+        <h3 style="margin-bottom:6px; color:#2b2333;">No requests from students yet</h3>
+        <p style="font-size:13px;">When students book one of your slots or send a custom consultation request, it will appear here.</p>
+    </div>
+<?php endif; ?>
     </div>
 </div>
 </body>

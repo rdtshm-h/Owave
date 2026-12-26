@@ -42,7 +42,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     $sql = "INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type, requested_date, requested_start, requested_end, requested_mode, status) 
             VALUES (NULL, $uid, $lecturer_id, '$title', '$desc', '$consultation_type', '$r_date', '$r_start', '$r_end', '$r_mode', 'Pending')";
     $clash = findClash($conn, $uid, $lecturer_id, $r_date, $r_start, $r_end);
-    if ($clash !== '') {
+    if ($r_end <= $r_start) {
+        $msg = "End time must be later than start time.";
+    } elseif ($r_date < date('Y-m-d') || ($r_date === date('Y-m-d') && $r_start <= date('H:i'))) {
+        $msg = "You cannot request a consultation for a time that has already passed.";
+    } elseif ($r_start < '09:00' || $r_end > '17:30') {
+        $msg = "Custom consultation requests must be between 9:00 AM and 5:30 PM.";
+    } elseif ($clash !== '') {
         $msg = $clash;
     } elseif ($conn->query($sql)) {
         notifyBookingEvent($conn, $conn->insert_id, 'created');
@@ -230,15 +236,15 @@ $requests = $conn->query($sql);
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:14px;">
                     <div class="form-group">
                         <label>Preferred Date</label>
-                        <input type="date" name="requested_date" min="<?= date('Y-m-d') ?>" required>
+                        <input type="date" id="req_date" name="requested_date" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required>
                     </div>
                     <div class="form-group">
                         <label>Start Time</label>
-                        <input type="time" name="requested_start" required>
+                        <select id="req_start" name="requested_start" required></select>
                     </div>
                     <div class="form-group">
                         <label>End Time</label>
-                        <input type="time" name="requested_end" required>
+                        <select id="req_end" name="requested_end" required></select>
                     </div>
                     <div class="form-group">
                         <label>Mode</label>
@@ -355,6 +361,100 @@ $requests = $conn->query($sql);
         <?php endwhile; ?>
     </div>
 </div>
+<script>
+const reqDate = document.getElementById('req_date');
+const reqStart = document.getElementById('req_start');
+const reqEnd = document.getElementById('req_end');
+
+function generateReqTimes(startHour = 8, endHour = 23, endMinute = 0, stepMinutes = 15) {
+    const times = [];
+    for (let h = startHour; h <= endHour; h++) {
+        for (let m = 0; m < 60; m += stepMinutes) {
+            if (h === endHour && m > endMinute) continue;
+            const hh = String(h).padStart(2, '0');
+            const mm = String(m).padStart(2, '0');
+            const value = `${hh}:${mm}`;
+            const label = new Date(2000, 0, 1, h, m).toLocaleTimeString([], {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+            times.push({ value, label, totalMinutes: h * 60 + m });
+        }
+    }
+    return times;
+}
+
+const reqAllTimes = generateReqTimes(8, 23, 0, 15); // 8:00 AM - 11:00 PM in 15-min steps
+
+function getTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function updateReqStart() {
+    const isToday = reqDate.value === getTodayStr();
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    reqStart.innerHTML = '';
+    let firstValid = null;
+
+    reqAllTimes.forEach(t => {
+        if (t.totalMinutes > 22 * 60) return; // Start time max 10:00 PM
+        if (isToday && t.totalMinutes <= currentMinutes) return; // Hide past times today
+        const opt = document.createElement('option');
+        opt.value = t.value;
+        opt.textContent = t.label;
+        reqStart.appendChild(opt);
+        if (!firstValid) firstValid = t.value;
+    });
+
+    if (!firstValid) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No times left today';
+        opt.disabled = true;
+        opt.selected = true;
+        reqStart.appendChild(opt);
+    }
+
+    updateReqEnd();
+}
+
+function updateReqEnd() {
+    const selectedStart = reqStart.value;
+    reqEnd.innerHTML = '';
+
+    if (!selectedStart) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '--';
+        opt.disabled = true;
+        opt.selected = true;
+        reqEnd.appendChild(opt);
+        return;
+    }
+
+    const [sh, sm] = selectedStart.split(':').map(Number);
+    const startMins = sh * 60 + sm;
+
+    reqAllTimes.forEach(t => {
+        if (t.totalMinutes <= startMins) return; // End time must be after start time
+        const opt = document.createElement('option');
+        opt.value = t.value;
+        opt.textContent = t.label;
+        reqEnd.appendChild(opt);
+    });
+}
+
+reqDate.addEventListener('change', updateReqStart);
+reqStart.addEventListener('change', updateReqEnd);
+
+updateReqStart();
+</script>
 </body>
 </html>
-

@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
 require_once 'notification.php';
+require_once 'booking_checks.php';
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php"); exit();
 }
@@ -20,11 +21,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
         : 'Individual';
 
     // Check if the slot is still Open before booking
-    $check_slot = $conn->query("SELECT id, lecturer_id FROM slots WHERE id=$slot_id AND status='Open'");
+    $check_slot = $conn->query("SELECT id, lecturer_id, slot_date, start_time, end_time FROM slots WHERE id=$slot_id AND status='Open'");
     if ($check_slot && $check_slot->num_rows > 0) {
         $slot_data = $check_slot->fetch_assoc();
         $lecturer_id = (int) $slot_data['lecturer_id'];
-        if ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
+        $clash = findClash($conn, $uid, $lecturer_id, $slot_data['slot_date'], $slot_data['start_time'], $slot_data['end_time']);
+        if ($clash !== '') {
+            $msg = $clash;
+        } elseif ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
             $new_booking_id = $conn->insert_id;
             $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
             notifyBookingEvent($conn, $new_booking_id, 'created');
@@ -36,10 +40,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
     } else {
         $msg = "This slot has already been booked.";
     }
-}
-
-if (isset($_GET['booked'])) {
-    $msg = "Consultation request submitted successfully!";
 }
 
 // Filters
@@ -71,7 +71,7 @@ $slots = $conn->query($query);
 <head>
     <meta charset="UTF-8">
     <title>Find a Slot - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v2">
 </head>
 <body>
 <div class="dashboard-layout">
@@ -103,7 +103,11 @@ $slots = $conn->query($query);
             <?php include 'bell.php'; ?>
         </div>
 
-        <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>
+        <?php if ($msg):
+    $ok = preg_match('/^(Consultation request submitted|Custom consultation request sent|Reschedule request submitted)/', $msg);
+?>
+    <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
+<?php endif; ?>
 
         <div class="card">
             <form method="GET" style="display:grid; grid-template-columns: repeat(4, 1fr) auto; gap:12px; align-items:end;">

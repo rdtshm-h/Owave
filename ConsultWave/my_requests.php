@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
 require_once 'notification.php';
+require_once 'booking_checks.php';
 
 // Auto-cancel Pending requests older than 3 days
 $expired = $conn->query(
@@ -36,14 +37,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
     $consultation_type = (isset($_POST['consultation_type']) && $_POST['consultation_type'] === 'Group')
         ? 'Group'
         : 'Individual';
-    $r_date = $_POST['requested_date'];
-    $r_start = $_POST['requested_start'];
-    $r_end = $_POST['requested_end'];
-    $r_mode = $_POST['requested_mode'];
+    $r_date = $conn->real_escape_string($_POST['requested_date']);
+    $r_start = $conn->real_escape_string($_POST['requested_start']);
+    $r_end = $conn->real_escape_string($_POST['requested_end']);
+    $r_mode = $_POST['requested_mode'] === 'Online' ? 'Online' : 'Physical';
 
     $sql = "INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type, requested_date, requested_start, requested_end, requested_mode, status) 
             VALUES (NULL, $uid, $lecturer_id, '$title', '$desc', '$consultation_type', '$r_date', '$r_start', '$r_end', '$r_mode', 'Pending')";
-    if ($conn->query($sql)) {
+    $clash = findClash($conn, $uid, $lecturer_id, $r_date, $r_start, $r_end);
+    if ($clash !== '') {
+        $msg = $clash;
+    } elseif ($conn->query($sql)) {
         notifyBookingEvent($conn, $conn->insert_id, 'created');
         $msg = "Custom consultation request sent to lecturer!";
     } else {
@@ -80,8 +84,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
             $msg = "Cannot reschedule: this booking has already been rescheduled once.";
         } elseif ($consult_ts === false || ($consult_ts - time()) < 7200) {
             $msg = "Cannot reschedule: must be at least 2 hours before the consultation time.";
-        } elseif ($new_end <= $new_start) {
-            $msg = "End time must be later than start time.";
+        } elseif (($clash = findClash($conn, $row['student_id'], $uid, $new_date, $new_start, $new_end, $bid)) !== '') {
+            $msg = $clash;
         } else {
             if (!empty($row['slot_id'])) {
                 $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$row['slot_id']);
@@ -149,7 +153,7 @@ $requests = $conn->query($sql);
 <head>
     <meta charset="UTF-8">
     <title>My Requests - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v2">
     <script>
         function toggleBox(id) {
             var el = document.getElementById(id);
@@ -188,7 +192,11 @@ $requests = $conn->query($sql);
             <?php include 'bell.php'; ?>
         </div>
 
-        <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>
+        <?php if ($msg):
+    $ok = preg_match('/^(Consultation request submitted|Custom consultation request sent|Reschedule request submitted)/', $msg);
+?>
+    <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
+<?php endif; ?>
 
         <!-- Hidden Custom Request Form (When lecturer hasn't opened a slot) -->
         <div id="customRequestForm" class="card" style="display:none; margin-bottom:24px; border:1px solid #694d75;">

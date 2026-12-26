@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
 require_once 'notification.php';
+require_once 'booking_checks.php';
 
 // Auto-cancel Pending requests older than 3 days
 $expired = $conn->query(
@@ -32,17 +33,37 @@ $msg = "";
 if (isset($_GET['action']) && isset($_GET['id'])) {
     $bid = intval($_GET['id']);
     $action = $_GET['action'] == 'approve' ? 'Approved' : 'Rejected';
-    $conn->query("UPDATE bookings SET status='$action' WHERE id=$bid");
 
-    $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid")->fetch_assoc();
-    if (!empty($slot_row['slot_id'])) {
-        $new_slot_status = ($action === 'Approved') ? 'Booked' : 'Open';
-        $conn->query("UPDATE slots SET status='$new_slot_status' WHERE id=" . (int)$slot_row['slot_id']);
+    // Only this lecturer's own requests that are still waiting for an answer
+    $target = $conn->query("
+        SELECT b.student_id, b.slot_id,
+               COALESCE(s.slot_date, b.requested_date) AS d,
+               COALESCE(s.start_time, b.requested_start) AS st,
+               COALESCE(s.end_time, b.requested_end) AS et
+        FROM bookings b
+        LEFT JOIN slots s ON b.slot_id = s.id
+        WHERE b.id = $bid AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid
+          AND b.status IN ('Pending', 'Rescheduled')")->fetch_assoc();
+
+    $clash = '';
+    if ($target && $action === 'Approved') {
+        $clash = findClash($conn, $target['student_id'], $uid, $target['d'], $target['st'], $target['et'], $bid, 'approve');
     }
 
-    notifyBookingEvent($conn, $bid, $action == 'Approved' ? 'approved' : 'rejected');
-    header("Location: lecturer_requests.php");
-    exit();
+    if ($clash !== '') {
+        $msg = $clash;
+    } else {
+        if ($target) {
+            $conn->query("UPDATE bookings SET status='$action' WHERE id=$bid");
+            if (!empty($target['slot_id'])) {
+                $new_slot_status = ($action === 'Approved') ? 'Booked' : 'Open';
+                $conn->query("UPDATE slots SET status='$new_slot_status' WHERE id=" . (int)$target['slot_id']);
+            }
+            notifyBookingEvent($conn, $bid, $action == 'Approved' ? 'approved' : 'rejected');
+        }
+        header("Location: lecturer_requests.php");
+        exit();
+    }
 }
 
 // Both the lecturer and student can only reschedule after the booking slot already approved and atleast 2 hours before the starting time
@@ -72,8 +93,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['lecturer_reschedule'])
 
         if ($consult_ts === false || ($consult_ts - time()) < 7200) {
             $msg = "Cannot reschedule: must be at least 2 hours before the consultation time.";
-        } elseif ($new_end <= $new_start) {
-            $msg = "End time must be later than start time.";
+        } elseif (($clash = findClash($conn, $row['student_id'], $uid, $new_date, $new_start, $new_end, $bid)) !== '') {
+            $msg = $clash;
         } else {
             if (!empty($row['slot_id'])) {
                 $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$row['slot_id']);
@@ -115,7 +136,7 @@ $requests = $conn->query("SELECT b.*,
 <head>
     <meta charset="UTF-8">
     <title>Consultation Requests - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v2">
     <script>
         function toggleBox(id) {
             var el = document.getElementById(id);
@@ -153,7 +174,11 @@ $requests = $conn->query("SELECT b.*,
             <?php include 'bell.php'; ?>
         </div>
 
-        <?php if ($msg) echo "<div class='alert'>$msg</div>"; ?>
+        <?php if ($msg):
+    $ok = preg_match('/^(Consultation request submitted|Custom consultation request sent|Reschedule request submitted)/', $msg);
+?>
+    <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
+<?php endif; ?>
 
         <?php while($r = $requests->fetch_assoc()): ?>
         <?php

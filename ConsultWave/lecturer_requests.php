@@ -228,7 +228,7 @@ $requests = $conn->query("SELECT b.*,
                             Reschedule Pending
                         </span>
                     <?php elseif($r['status'] == 'Approved'): ?>
-                        <small style="color:#7d6b85; font-size:11px;">Reschedule closed (&lt;2h)</small>
+                        <small style="color:#7d6b85; font-size:11px;">Reschedule closed</small>
                     <?php endif; ?>
                 </div>
             </div>

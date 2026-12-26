@@ -3,23 +3,20 @@ include 'db.php';
 require_once 'notification.php';
 require_once 'booking_checks.php';
 
-// Auto-cancel Pending requests older than 3 days
-$expired = $conn->query(
-    "SELECT id, slot_id FROM bookings
-     WHERE status = 'Pending' AND created_at <= (NOW() - INTERVAL 3 DAY)"
-);
-if ($expired && $expired->num_rows > 0) {
-    while ($ex = $expired->fetch_assoc()) {
-        $ex_bid = (int) $ex['id'];
-        $conn->query("UPDATE bookings SET status = 'Auto-Cancelled' WHERE id = $ex_bid AND status = 'Pending'");
-        if ($conn->affected_rows === 1) {
-            if (!empty($ex['slot_id'])) {
-                $conn->query("UPDATE slots SET status = 'Open' WHERE id = " . (int) $ex['slot_id']);
-            }
-            notifyBookingEvent($conn, $ex_bid, 'auto_cancelled');
-        }
-    }
-}
+// Auto-cancel Pending requests older than 3 days or within 1 hour of start time
+$expired = $conn->query("
+    SELECT b.id, b.slot_id
+    FROM bookings b
+    LEFT JOIN slots s ON b.slot_id = s.id
+    WHERE b.status = 'Pending'
+      AND (
+          b.created_at <= (NOW() - INTERVAL 3 DAY)
+          OR TIMESTAMP(
+              COALESCE(s.slot_date, b.requested_date),
+              COALESCE(s.start_time, b.requested_start)
+          ) <= (NOW() + INTERVAL 1 HOUR)
+      )
+");
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php");

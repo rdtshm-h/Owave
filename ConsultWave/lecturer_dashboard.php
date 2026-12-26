@@ -5,7 +5,14 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'lecturer') {
 }
 $uid = $_SESSION['user_id'];
 
-$approved = $conn->query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN slots s ON b.slot_id=s.id WHERE COALESCE(s.lecturer_id, b.lecturer_id)=$uid AND b.status='Approved'")->fetch_assoc()['c'];
+$approved = $conn->query("
+    SELECT COUNT(*) as c
+    FROM bookings b
+    LEFT JOIN slots s ON b.slot_id = s.id
+    WHERE COALESCE(s.lecturer_id, b.lecturer_id) = $uid
+      AND b.status = 'Approved'
+      AND COALESCE(s.slot_date, b.requested_date) >= CURDATE()
+")->fetch_assoc()['c'];
 $pending = $conn->query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN slots s ON b.slot_id=s.id WHERE COALESCE(s.lecturer_id, b.lecturer_id)=$uid AND b.status IN ('Pending', 'Rescheduled')")->fetch_assoc()['c'];
 $open = $conn->query("
     SELECT COUNT(*) as c
@@ -90,7 +97,7 @@ $next = $conn->query("SELECT b.*,
 
         <div class="stats-grid">
             <a href="upcoming.php" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">
-                <small style="color:#7d6b85; text-decoration:none;">Upcoming approved</small>
+                <small style="color:#7d6b85; text-decoration:none;">Upcoming consultation</small>
                 <h2 style="color:#2b2333; text-decoration:none;"><?= $approved ?></h2>
             </a>
             <a href="lecturer_requests.php" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">

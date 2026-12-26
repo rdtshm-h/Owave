@@ -73,7 +73,7 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
 
          <div class="stats-grid">
             <a href="upcoming.php" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">
-                <small style="color:#7d6b85; text-decoration:none;">Upcoming approved</small>
+                <small style="color:#7d6b85; text-decoration:none;">Upcoming consultation</small>
                 <h2 style="color:#2b2333; text-decoration:none;"><?= $upcoming_count ?></h2>
             </a>
             <a href="my_requests.php?status=Pending" class="stat-card stat-link" style="text-decoration:none; color:inherit; display:block;">

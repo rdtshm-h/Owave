@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 25, 2026 at 02:43 PM
+-- Generation Time: Dec 26, 2026 at 01:05 PM
 -- Server version: 10.4.27-MariaDB
 -- PHP Version: 8.0.25
 
@@ -44,18 +44,6 @@ CREATE TABLE `bookings` (
   `reschedule_note` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `bookings`
---
-
-INSERT INTO `bookings` (`id`, `slot_id`, `student_id`, `lecturer_id`, `title`, `consultation_type`, `description`, `status`, `created_at`, `requested_date`, `requested_start`, `requested_end`, `requested_mode`, `reschedule_note`) VALUES
-(4, 3, 309743, 309742, 'Assignment 3', 'Individual', 'discussion ', 'Approved', '2026-12-23 23:35:32', NULL, NULL, NULL, 'Physical', NULL),
-(8, NULL, 309743, 309742, 'test rejected', 'Individual', 'discussion', 'Rejected', '2026-12-24 01:00:05', '2026-12-27', '09:00:00', '10:00:00', 'Physical', NULL),
-(12, NULL, 309743, 309742, 'test ', 'Individual', 'Email Notification', 'Approved', '2026-12-24 08:46:03', '2026-12-30', '09:00:00', '10:03:00', 'Physical', 'Test reschedule'),
-(13, 9, 309743, 309742, 'Assignment SE', 'Group', 'discussion', 'Approved', '2026-12-24 10:07:38', NULL, NULL, NULL, 'Physical', NULL),
-(14, NULL, 309743, 309742, 'FYP', 'Individual', 'fyp', 'Pending', '2026-12-24 10:10:30', '2026-12-30', '11:10:00', '14:00:00', 'Physical', NULL),
-(15, 8, 309743, 309742, 'test auto cancel', 'Group', 'discussion', 'Auto-Cancelled', '2026-12-21 13:41:43', NULL, NULL, NULL, 'Physical', NULL);
-
 -- --------------------------------------------------------
 
 --
@@ -71,35 +59,6 @@ CREATE TABLE `notifications` (
   `email_sent` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `notifications`
---
-
-INSERT INTO `notifications` (`id`, `user_id`, `booking_id`, `message`, `is_read`, `email_sent`, `created_at`) VALUES
-(1, 309742, NULL, 'Rauda requested a consultation on Tue, 15 Dec 2026, 16:24-18:24. Topic: Test Notification. Please approve or reject it.', 1, 1, '2026-12-07 04:25:43'),
-(2, 309742, 4, 'Rauda requested a consultation on Fri, 25 Dec 2026, 10:00-12:00. Topic: Assignment 3 (Individual). Please approve or reject it.', 1, 0, '2026-12-23 23:35:32'),
-(3, 309742, NULL, 'Rauda requested a consultation on Fri, 25 Dec 2026, 10:00-12:00. Topic: Assignment 3 (Individual). Please approve or reject it.', 1, 0, '2026-12-23 23:36:29'),
-(4, 309743, NULL, 'Your consultation request \"Assignment 3 (Individual)\" with Shima on Fri, 25 Dec 2026, 10:00-12:00 was rejected.', 0, 0, '2026-12-23 23:38:49'),
-(5, 309743, 4, 'Your consultation \"Assignment 3 (Individual)\" with Shima on Fri, 25 Dec 2026, 10:00-12:00 has been approved.', 0, 0, '2026-12-23 23:38:54'),
-(6, 309742, NULL, 'Rauda requested a consultation on Mon, 28 Dec 2026, 10:30-12:30. Topic: testing auto cancel (Individual). Please approve or reject it.', 1, 0, '2026-12-24 00:13:23'),
-(7, 309743, NULL, 'Your request \"Test Notification (Individual)\" for Tue, 15 Dec 2026, 16:24-18:24 was automatically cancelled because the lecturer did not respond within 3 days.', 0, 0, '2026-12-24 00:21:56'),
-(8, 309742, NULL, 'The request \"Test Notification (Individual)\" from Rauda for Tue, 15 Dec 2026, 16:24-18:24 was automatically cancelled (no response within 3 days).', 1, 0, '2026-12-24 00:21:59'),
-(9, 309743, NULL, 'Your request \"testing auto cancel (Individual)\" for Mon, 28 Dec 2026, 10:30-12:30 was automatically cancelled because the lecturer did not respond within 3 days.', 0, 0, '2026-12-24 00:24:53'),
-(10, 309742, NULL, 'The request \"testing auto cancel (Individual)\" from Rauda for Mon, 28 Dec 2026, 10:30-12:30 was automatically cancelled (no response within 3 days).', 1, 0, '2026-12-24 00:24:55'),
-(11, 309742, NULL, 'Shima requested a consultation on Mon, 28 Dec 2026, 10:30-12:30. Topic: Project 2 (Group). Please approve or reject it.', 1, 0, '2026-12-24 00:58:04'),
-(12, 309742, 8, 'Shima requested a consultation on Sun, 27 Dec 2026, 09:00-10:00. Topic: test rejected (Individual). Please approve or reject it.', 1, 0, '2026-12-24 01:00:05'),
-(13, 309743, 8, 'Your consultation request \"test rejected (Individual)\" with Dr Rauda Binti Haidil on Sun, 27 Dec 2026, 09:00-10:00 was rejected.', 0, 0, '2026-12-24 01:00:44'),
-(14, 309742, NULL, 'Shima requested a consultation on Sun, 27 Dec 2026, 00:03-13:03. Topic: test (Individual). Please approve or reject it.', 1, 0, '2026-12-24 01:03:25'),
-(15, 309742, NULL, 'Shima requested a consultation on Mon, 28 Dec 2026, 10:30-12:30. Topic: Test (Group). Please approve or reject it.', 1, 0, '2026-12-24 08:00:21'),
-(21, 309742, 13, 'SHIMA requested a consultation on Fri, 01 Jan 2027, 12:05-15:08. Topic: Assignment SE (Group). Please approve or reject it.', 1, 1, '2026-12-24 10:07:38'),
-(22, 309743, 13, 'Your consultation \"Assignment SE (Group)\" with DR RAUDA BINTI HAIDIL on Fri, 01 Jan 2027, 12:05-15:08 has been approved.', 0, 1, '2026-12-24 10:08:25'),
-(23, 309742, 14, 'SHIMA requested a consultation on Wed, 30 Dec 2026, 11:10-14:00. Topic: FYP (Individual). Please approve or reject it.', 1, 1, '2026-12-24 10:10:30'),
-(24, 309742, 12, 'SHIMA proposed a new time for \"test  (Individual)\": Wed, 30 Dec 2026, 09:00-10:03. Reason: Test reschedule. Please approve or reject.', 0, 0, '2026-12-25 13:03:45'),
-(25, 309743, 12, 'Your consultation \"test  (Individual)\" with DR RAUDA BINTI HAIDIL on Wed, 30 Dec 2026, 09:00-10:03 has been approved.', 0, 0, '2026-12-25 13:07:21'),
-(26, 309742, 15, 'SHIMA requested a consultation on Tue, 29 Dec 2026, 09:00-11:30. Topic: test auto cancel (Group). Please approve or reject it.', 0, 0, '2026-12-25 13:41:00'),
-(27, 309743, 15, 'Your request \"test auto cancel (Group)\" for Tue, 29 Dec 2026, 09:00-11:30 was automatically cancelled because the lecturer did not respond within 3 days.', 0, 0, '2026-12-25 13:41:51'),
-(28, 309742, 15, 'The request \"test auto cancel (Group)\" from SHIMA for Tue, 29 Dec 2026, 09:00-11:30 was automatically cancelled (no response within 3 days).', 0, 0, '2026-12-25 13:41:51');
 
 -- --------------------------------------------------------
 
@@ -123,13 +82,8 @@ CREATE TABLE `slots` (
 --
 
 INSERT INTO `slots` (`id`, `lecturer_id`, `slot_date`, `start_time`, `end_time`, `mode`, `location_or_link`, `status`) VALUES
-(1, 309738, '2026-12-02', '12:00:00', '14:30:00', 'Physical', 'SOC Room 24', 'Booked'),
-(3, 309742, '2026-12-25', '10:00:00', '12:00:00', 'Physical', 'SOC Room 24', 'Booked'),
-(4, 309742, '2026-12-28', '10:30:00', '12:30:00', 'Physical', 'SOC Room 24', 'Booked'),
 (5, 309738, '2026-12-29', '10:00:00', '13:30:00', 'Online', 'https://meet.google.com/sez-hent-hdf', 'Open'),
-(6, 309740, '2026-12-30', '15:00:00', '17:00:00', 'Physical', 'SOC Room 37', 'Open'),
-(8, 309742, '2026-12-29', '09:00:00', '11:30:00', 'Physical', 'SOC Room 37', 'Open'),
-(9, 309742, '2027-01-01', '12:05:00', '15:08:00', 'Physical', 'SOC Room 37', 'Booked');
+(6, 309740, '2026-12-30', '15:00:00', '17:00:00', 'Physical', 'SOC Room 37', 'Open');
 
 -- --------------------------------------------------------
 
@@ -142,13 +96,6 @@ CREATE TABLE `unavailable_dates` (
   `lecturer_id` int(11) NOT NULL,
   `unavailable_date` date NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `unavailable_dates`
---
-
-INSERT INTO `unavailable_dates` (`id`, `lecturer_id`, `unavailable_date`) VALUES
-(1, 309742, '2026-12-27');
 
 -- --------------------------------------------------------
 
@@ -228,19 +175,19 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `bookings`
 --
 ALTER TABLE `bookings`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT for table `notifications`
 --
 ALTER TABLE `notifications`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
 
 --
 -- AUTO_INCREMENT for table `slots`
 --
 ALTER TABLE `slots`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `unavailable_dates`

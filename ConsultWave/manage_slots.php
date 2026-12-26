@@ -20,6 +20,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
     if ($end <= $start) {
         $msg = "End time must be later than start time.";
         $msg_type = "error";
+    } elseif ($date < date('Y-m-d') || ($date === date('Y-m-d') && $start <= date('H:i'))) {
+        $msg = "You cannot create a slot for a time that has already passed.";
+        $msg_type = "error";
     } else {
         // 2. Check if the date is blocked as unavailable
         $blocked = $conn->prepare(
@@ -72,7 +75,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_slot'])) {
     }
 }
 
-// Block Unavailable Date (checks past dates, duplicates, and existing slots)
+// block unavailable date. Checks past dates, duplicates, and existing slots
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['block_date'])) {
     $udate = $_POST['unavailable_date'];
     $today = date('Y-m-d');
@@ -206,10 +209,19 @@ $slots = $conn->query("
         <div class="card" style="margin-bottom:20px;">
             <h3 style="margin-bottom:14px;">+ Create a new consultation slot</h3>
             <form method="POST" style="display:grid; grid-template-columns: repeat(5, 1fr) auto; gap:10px; align-items:end;">
-            <div class="form-group" style="margin:0;"><label>Date</label><input type="date" name="slot_date" min="<?= date('Y-m-d') ?>" required></div>
-                <div class="form-group" style="margin:0;"><label>Start Time</label><input type="time" name="start_time" required></div>
-                <div class="form-group" style="margin:0;"><label>End Time</label><input type="time" name="end_time" required></div>
-                <div class="form-group" style="margin:0;">
+            <div class="form-group" style="margin:0;">
+            <label>Date</label>
+                <input type="date" id="slot_date" name="slot_date" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Start Time</label>
+                <select id="start_time" name="start_time" required></select>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>End Time</label>
+                <select id="end_time" name="end_time" required></select>
+            </div>
+            <div class="form-group" style="margin:0;">
                     <label>Mode</label>
                     <select name="mode">
                         <option value="Physical">Physical</option>
@@ -256,5 +268,101 @@ $slots = $conn->query("
         </div>
     </div>
 </div>
+</div>
+<script>
+const dateInput = document.getElementById('slot_date');
+const startSelect = document.getElementById('start_time');
+const endSelect = document.getElementById('end_time');
+
+function generateTimes(startHour = 8, endHour = 22, stepMinutes = 15) {
+    const times = [];
+    for (let h = startHour; h <= endHour; h++) {
+        for (let m = 0; m < 60; m += stepMinutes) {
+            if (h === endHour && m > 0) continue;
+            const hh = String(h).padStart(2, '0');
+            const mm = String(m).padStart(2, '0');
+            const value = `${hh}:${mm}`;
+            const label = new Date(2000, 0, 1, h, m).toLocaleTimeString([], {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+            times.push({ value, label, totalMinutes: h * 60 + m });
+        }
+    }
+    return times;
+}
+
+const allTimes = generateTimes(8, 23, 15);
+
+function getTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function updateStartOptions() {
+    const isToday = dateInput.value === getTodayStr();
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    startSelect.innerHTML = '';
+    let firstValid = null;
+
+    allTimes.forEach(t => {
+        if (t.totalMinutes > 22 * 60) return; // start time max 10:00 PM
+        if (isToday && t.totalMinutes <= currentMinutes) return;
+        const opt = document.createElement('option');
+        opt.value = t.value;
+        opt.textContent = t.label;
+        startSelect.appendChild(opt);
+        if (!firstValid) firstValid = t.value;
+    });
+
+    if (!firstValid) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No times left today';
+        opt.disabled = true;
+        opt.selected = true;
+        startSelect.appendChild(opt);
+    }
+
+    updateEndOptions();
+}
+
+function updateEndOptions() {
+    const selectedStart = startSelect.value;
+    endSelect.innerHTML = '';
+
+    if (!selectedStart) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '--';
+        opt.disabled = true;
+        opt.selected = true;
+        endSelect.appendChild(opt);
+        return;
+    }
+
+    const [sh, sm] = selectedStart.split(':').map(Number);
+    const startMins = sh * 60 + sm;
+
+    allTimes.forEach(t => {
+        if (t.totalMinutes <= startMins) return;
+        const opt = document.createElement('option');
+        opt.value = t.value;
+        opt.textContent = t.label;
+        endSelect.appendChild(opt);
+    });
+}
+
+dateInput.addEventListener('change', updateStartOptions);
+startSelect.addEventListener('change', updateEndOptions);
+
+updateStartOptions();
+</script>
 </body>
 </html>

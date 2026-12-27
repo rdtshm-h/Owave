@@ -10,6 +10,12 @@ $msg = "";
 
 $schools = ['TISSA', 'SBM', 'SEFB', 'SOC', 'SMMTC', 'SQS', 'SAPSP', 'SoE', 'SOG', 'SOIS'];
 $lecturers = $conn->query("SELECT id, full_name FROM users WHERE role='lecturer' ORDER BY full_name ASC");
+$lecturer_names = [];
+if ($lecturers) {
+    while ($l = $lecturers->fetch_assoc()) {
+        $lecturer_names[] = $l['full_name'];
+    }
+}
 
 // Handle Booking Submission
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
@@ -122,17 +128,24 @@ $slots = $conn->query($query);
 
         <div class="card">
             <form method="GET" style="display:grid; grid-template-columns: repeat(4, 1fr) auto; gap:12px; align-items:end;">
-                <div class="form-group" style="margin:0;">
-                    <label>Lecturer</label>
-                    <input type="text" name="lecturer" list="lecturer-list"
-                           placeholder="Search or select lecturer..."
-                           value="<?= htmlspecialchars($lecturer_name) ?>">
-                    <datalist id="lecturer-list">
-                        <?php while($l = $lecturers->fetch_assoc()): ?>
-                            <option value="<?= htmlspecialchars($l['full_name']) ?>">
-                        <?php endwhile; ?>
-                    </datalist>
-                </div>
+               <div class="form-group" style="margin:0; position:relative;" id="lecturerPicker">
+    <label>Lecturer</label>
+    <div style="position:relative; display:flex; align-items:center;">
+        <input type="text" id="lecturerInput" name="lecturer" autocomplete="off"
+               placeholder="Search or select lecturer..."
+               value="<?= htmlspecialchars($lecturer_name) ?>" style="padding-right:30px;">
+        <button type="button" id="clearLecturer" title="Clear"
+                style="position:absolute; right:8px; background:none; border:none; color:#7d6b85; font-size:16px; cursor:pointer; display:<?= $lecturer_name !== '' ? 'block' : 'none' ?>;">×</button>
+    </div>
+    <div id="lecturerDropdown" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:30; background:#fff; border:1px solid #d8d0e0; border-radius:8px; margin-top:4px; max-height:210px; overflow-y:auto; box-shadow:0 8px 20px rgba(45,27,54,0.12);">
+        <div class="lec-opt" data-val="" style="padding:8px 12px; font-size:13px; color:#7d6b85; cursor:pointer;">All lecturers</div>
+        <?php foreach ($lecturer_names as $name): ?>
+            <div class="lec-opt" data-val="<?= htmlspecialchars($name) ?>" style="padding:8px 12px; font-size:13px; cursor:pointer;">
+                <?= htmlspecialchars($name) ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>
                 <div class="form-group" style="margin:0;">
                     <label>School</label>
                     <select name="school">
@@ -160,8 +173,12 @@ $slots = $conn->query($query);
             </form>
         </div>
 
-        <div class="slot-grid">
-            <?php while($s = $slots->fetch_assoc()): ?>
+       <?php
+$has_filter = ($lecturer_name !== '' || $school !== '' || $date !== '' || $mode !== '');
+?>
+<?php if ($slots && $slots->num_rows > 0): ?>
+    <div class="slot-grid">
+        <?php while ($s = $slots->fetch_assoc()): ?>
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:12px;">
                     <div>
@@ -174,31 +191,33 @@ $slots = $conn->query($query);
                     <span class="badge badge-Open">Open</span>
                 </div>
                 <p style="font-size:13px; margin-bottom:14px;">
-                    Time: <strong><?= substr($s['start_time'],0,5) ?> - <?= substr($s['end_time'],0,5) ?></strong><br>
+                    Time: <strong><?= substr($s['start_time'], 0, 5) ?> - <?= substr($s['end_time'], 0, 5) ?></strong><br>
                     Mode: <strong><?= $s['mode'] ?></strong> (<?= htmlspecialchars($s['location_or_link']) ?>)
                 </p>
                 <form method="POST" style="border-top:1px solid #f0ecf5; padding-top:12px;">
                     <input type="hidden" name="slot_id" value="<?= $s['id'] ?>">
                     <div class="form-group" style="margin-bottom:10px;">
-    <label style="display:block; font-size:12px; margin-bottom:6px;">Consultation as</label>
-    <div style="display:flex; gap:8px;">
-        <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0; border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
-            <input type="radio" name="consultation_type" value="Individual" checked
-                   style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
-                   onchange="this.closest('form').querySelector('.group-note').style.display='none';">
-            Individual
-        </label>
-        <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0; border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
-            <input type="radio" name="consultation_type" value="Group"
-                   style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
-                   onchange="this.closest('form').querySelector('.group-note').style.display='block';">
-            Group
-        </label>
-    </div>
-    <small class="group-note" style="display:none; color:#92400e; font-size:11px; margin-top:4px;">
-        * Maximum 5 persons per group consultation.
-    </small>
-</div>
+                        <label style="display:block; font-size:12px; margin-bottom:6px;">Consultation as</label>
+                        <div style="display:flex; gap:8px;">
+                            <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0; 
+                                          border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
+                                <input type="radio" name="consultation_type" value="Individual" checked
+                                       style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
+                                       onchange="this.closest('form').querySelector('.group-note').style.display='none';">
+                                Individual
+                            </label>
+                            <label style="flex:1; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; border:1px solid #d8d0e0;
+                                          border-radius:8px; background:#fff; cursor:pointer; font-size:13px; margin:0; white-space:nowrap;">
+                                <input type="radio" name="consultation_type" value="Group"
+                                       style="width:16px; min-width:16px; height:16px; margin:0; padding:0; accent-color:#694d75;"
+                                       onchange="this.closest('form').querySelector('.group-note').style.display='block';">
+                                Group
+                            </label>
+                        </div>
+                        <small class="group-note" style="display:none; color:#92400e; font-size:11px; margin-top:4px;">
+                            * Maximum 5 persons per group consultation.
+                        </small>
+                    </div>
                     <div class="form-group" style="margin-bottom:8px;">
                         <input type="text" name="title" placeholder="Topic (e.g., FYP Proposal)" required>
                     </div>
@@ -208,9 +227,64 @@ $slots = $conn->query($query);
                     <button type="submit" name="book_slot" class="btn-green" style="width:100%;">Select & Book Slot</button>
                 </form>
             </div>
-            <?php endwhile; ?>
-        </div>
+        <?php endwhile; ?>
     </div>
+<?php else: ?>
+    <div class="card" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <span style="font-size:13px; color:#991b1b;">
+            <?= $has_filter
+                ? 'No consultation slots match your search.'
+                : 'No open consultation slots available right now.' ?>
+        </span>
+        <?php if ($has_filter): ?>
+            <a href="find_slot.php"
+               style="padding:5px 12px; font-size:12px; border-radius:6px; border:1px solid #d8d0e0; background:#fff; color:#4b3554; text-decoration:none;
+                      white-space:nowrap;">Refresh
+            </a>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+<script>
+(() => {
+    const input = document.getElementById('lecturerInput');
+    const menu  = document.getElementById('lecturerDropdown');
+    const clear = document.getElementById('clearLecturer');
+    const box   = document.getElementById('lecturerPicker');
+    if (!input || !menu) return;
+
+    const opts = [...menu.querySelectorAll('.lec-opt')];
+    const syncClear = () => clear && (clear.style.display = input.value.trim() ? 'block' : 'none');
+    const showMenu = (q = '') => {
+        const s = q.trim().toLowerCase();
+        opts.forEach(o => {
+            const v = (o.dataset.val || '').toLowerCase();
+            o.style.display = (!v || !s || v.includes(s)) ? 'block' : 'none';
+        });
+        menu.style.display = 'block';
+    };
+
+    input.addEventListener('focus', () => { showMenu(''); setTimeout(() => input.select(), 0); });
+    input.addEventListener('click', () => showMenu(''));
+    input.addEventListener('input', () => { syncClear(); showMenu(input.value); });
+
+    opts.forEach(o => {
+        o.addEventListener('mouseenter', () => o.style.background = '#f6f2fa');
+        o.addEventListener('mouseleave', () => o.style.background = 'transparent');
+        o.addEventListener('mousedown', e => {
+            e.preventDefault();
+            input.value = o.dataset.val || '';
+            menu.style.display = 'none';
+            syncClear();
+            input.form.submit();
+        });
+    });
+
+    clear?.addEventListener('click', () => { input.value = ''; syncClear(); showMenu(''); input.focus(); });
+    document.addEventListener('click', e => { if (!box.contains(e.target)) menu.style.display = 'none'; });
+})();
+</script>
+</body>
+</html>
 </div>
 </body>
 </html>

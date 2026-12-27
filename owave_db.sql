@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.0
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 26, 2026 at 01:05 PM
--- Server version: 10.4.27-MariaDB
--- PHP Version: 8.0.25
+-- Generation Time: Dec 27, 2026 at 08:34 AM
+-- Server version: 10.11.16-MariaDB
+-- PHP Version: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -35,7 +35,7 @@ CREATE TABLE `bookings` (
   `title` varchar(150) NOT NULL,
   `consultation_type` enum('Individual','Group') NOT NULL DEFAULT 'Individual',
   `description` text DEFAULT NULL,
-  `status` enum('Pending','Approved','Rejected','Rescheduled','Cancelled','Auto-Cancelled') NOT NULL DEFAULT 'Pending',
+  `status` enum('Pending','Approved','Rejected','Rescheduled','Cancelled','Auto-Cancelled','Completed') NOT NULL DEFAULT 'Pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `requested_date` date DEFAULT NULL,
   `requested_start` time DEFAULT NULL,
@@ -76,14 +76,6 @@ CREATE TABLE `slots` (
   `location_or_link` varchar(255) NOT NULL,
   `status` enum('Open','Booked') DEFAULT 'Open'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `slots`
---
-
-INSERT INTO `slots` (`id`, `lecturer_id`, `slot_date`, `start_time`, `end_time`, `mode`, `location_or_link`, `status`) VALUES
-(5, 309738, '2026-12-29', '10:00:00', '13:30:00', 'Online', 'https://meet.google.com/sez-hent-hdf', 'Open'),
-(6, 309740, '2026-12-30', '15:00:00', '17:00:00', 'Physical', 'SOC Room 37', 'Open');
 
 -- --------------------------------------------------------
 
@@ -175,19 +167,19 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `bookings`
 --
 ALTER TABLE `bookings`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `notifications`
 --
 ALTER TABLE `notifications`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=41;
 
 --
 -- AUTO_INCREMENT for table `slots`
 --
 ALTER TABLE `slots`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `unavailable_dates`

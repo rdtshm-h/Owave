@@ -57,7 +57,7 @@ $next = $conn->query("SELECT b.*,
 <head>
     <meta charset="UTF-8">
     <title>Lecturer Dashboard - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <div class="dashboard-layout">

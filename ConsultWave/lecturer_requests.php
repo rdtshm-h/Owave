@@ -133,7 +133,7 @@ $requests = $conn->query("SELECT b.*,
 <head>
     <meta charset="UTF-8">
     <title>Consultation Requests - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css?v2">
+    <link rel="stylesheet" href="css/style.css?v3">
     <script>
         function toggleBox(id) {
             var el = document.getElementById(id);

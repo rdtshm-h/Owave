@@ -156,7 +156,7 @@ $requests = $conn->query($sql);
 <head>
     <meta charset="UTF-8">
     <title>My Requests - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css?v2">
+    <link rel="stylesheet" href="css/style.css?v3">
     <script>
         function toggleBox(id) {
             var el = document.getElementById(id);
@@ -272,6 +272,7 @@ $requests = $conn->query($sql);
             <a href="?status=Rescheduled" style="text-decoration:none; color:<?= $filter === 'Rescheduled' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Rescheduled' ? '700' : '400' ?>;">Rescheduled</a>
             <a href="?status=Rejected" style="text-decoration:none; color:<?= $filter === 'Rejected' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Rejected' ? '700' : '400' ?>;">Rejected</a>
             <a href="?status=Cancelled" style="text-decoration:none; color:<?= $filter === 'Cancelled' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Cancelled' ? '700' : '400' ?>;">Cancelled</a>
+            <a href="?status=Completed" style="text-decoration:none; color:<?= $filter === 'Completed' ? '#694d75' : '#665d6e' ?>; font-weight:<?= $filter === 'Completed' ? '700' : '400' ?>;">Completed</a>
         </div>
 
         <!-- Request List -->

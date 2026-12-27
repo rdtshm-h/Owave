@@ -10,7 +10,12 @@ $role = $_SESSION['role'];
 // Lecturer action: Mark consultation as Completed
 if ($role == 'lecturer' && isset($_GET['complete'])) {
     $bid = intval($_GET['complete']);
-    $conn->query("UPDATE bookings SET status='Completed' WHERE id=$bid");
+    $conn->query("UPDATE bookings b
+              LEFT JOIN slots s ON b.slot_id = s.id
+              SET b.status = 'Completed'
+              WHERE b.id = $bid
+                AND b.status = 'Approved'
+                AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid");
     header("Location: upcoming.php"); exit();
 }
 
@@ -147,7 +152,7 @@ $upcoming = $conn->query($sql);
                             <?php endif; ?>
                         </div>
 
-                        <?php if ($role == 'lecturer'): ?>
+                        <?php if ($role == 'lecturer' && $row['status'] === 'Approved'): ?>
                             <a href="?complete=<?= $row['id'] ?>" onclick="return confirm('Mark this consultation as completed?')" class="btn-plum" style="width:auto; margin:0; padding:6px 12px; font-size:12px; text-decoration:none;">
                                 Mark Completed
                             </a>

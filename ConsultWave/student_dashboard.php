@@ -33,7 +33,7 @@ $next = $conn->query("SELECT b.*, s.slot_date, s.start_time, s.end_time, s.locat
 <head>
     <meta charset="UTF-8">
     <title>Student Dashboard - CONSULTWAVE</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v3">
 </head>
 <body>
 <div class="dashboard-layout">

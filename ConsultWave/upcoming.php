@@ -15,7 +15,9 @@ if ($role == 'lecturer' && isset($_GET['complete'])) {
               SET b.status = 'Completed'
               WHERE b.id = $bid
                 AND b.status = 'Approved'
-                AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid");
+                AND COALESCE(s.lecturer_id, b.lecturer_id) = $uid
+                AND TIMESTAMP(COALESCE(s.slot_date, b.requested_date),
+                              COALESCE(s.start_time, b.requested_start)) <= NOW()");
     header("Location: upcoming.php"); exit();
 }
 
@@ -38,6 +40,7 @@ if ($role == 'student') {
             ORDER BY slot_date ASC, start_time ASC";
 } else {
     $sql = "SELECT b.*,
+    (TIMESTAMP(COALESCE(s.slot_date, b.requested_date), COALESCE(s.start_time, b.requested_start)) <= NOW()) AS has_started,
                    COALESCE(s.slot_date, b.requested_date) AS slot_date,
                    COALESCE(s.start_time, b.requested_start) AS start_time,
                    COALESCE(s.end_time, b.requested_end) AS end_time,
@@ -50,7 +53,7 @@ if ($role == 'student') {
             JOIN users u ON b.student_id = u.id
             WHERE COALESCE(s.lecturer_id, b.lecturer_id) = $uid
               AND b.status IN ('Approved', 'Rescheduled')
-              AND COALESCE(s.slot_date, b.requested_date) >= CURDATE()
+              AND (COALESCE(s.slot_date, b.requested_date) >= CURDATE() OR b.status = 'Approved')
             ORDER BY slot_date ASC, start_time ASC";
 }
 
@@ -152,11 +155,19 @@ $upcoming = $conn->query($sql);
                             <?php endif; ?>
                         </div>
 
-                        <?php if ($role == 'lecturer' && $row['status'] === 'Approved'): ?>
-                            <a href="?complete=<?= $row['id'] ?>" onclick="return confirm('Mark this consultation as completed?')" class="btn-plum" style="width:auto; margin:0; padding:6px 12px; font-size:12px; text-decoration:none;">
-                                Mark Completed
-                            </a>
-                        <?php endif; ?>
+                        <?php if ($role == 'lecturer'):
+    if ($row['status'] !== 'Approved') {
+        $click = "alert('Please approve the rescheduled date and time first.'); return false;";
+    } elseif (!$row['has_started']) {
+        $click = "alert('You cannot mark this as completed yet. The consultation has not started.'); return false;";
+    } else {
+        $click = "return confirm('Mark this consultation as completed?');";
+    }
+?>
+    <a href="?complete=<?= $row['id'] ?>" onclick="<?= $click ?>" class="btn-plum" style="width:auto; margin:0; padding:6px 12px; font-size:12px; text-decoration:none;">
+        Mark Completed
+    </a>
+<?php endif; ?>
                     </div>
                 </div>
                 <?php endwhile; ?>

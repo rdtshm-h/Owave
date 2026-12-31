@@ -34,17 +34,25 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
         $clash = findClash($conn, $uid, $lecturer_id, $slot_data['slot_date'], $slot_data['start_time'], $slot_data['end_time']);
         if ($clash !== '') {
             $msg = $clash;
-        } elseif ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
-            $new_booking_id = $conn->insert_id;
-            $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id");
-            notifyBookingEvent($conn, $new_booking_id, 'created');
-            header("Location: find_slot.php?booked=1");
-            exit();
-        } else {
-            $msg = "Error submitting booking: " . $conn->error;
+                } else {
+            $conn->begin_transaction();
+            $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id AND status='Open'");
+            if ($conn->affected_rows !== 1) {   // another student got it first
+                $conn->rollback();
+                $msg = "This consultation slot is no longer available.";
+            } elseif ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
+                $new_booking_id = $conn->insert_id;
+                $conn->commit();
+                notifyBookingEvent($conn, $new_booking_id, 'created');
+                header("Location: find_slot.php?booked=1");
+                exit();
+            } else {
+                $conn->rollback();
+                $msg = "Error submitting booking. Please try again.";
+            }
         }
     } else {
-        $msg = "This slot has already been booked.";
+                $msg = "This consultation slot is no longer available.";
     }
 }
 

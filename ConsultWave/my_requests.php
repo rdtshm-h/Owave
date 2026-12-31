@@ -17,6 +17,22 @@ $expired = $conn->query("
           ) <= (NOW() + INTERVAL 1 HOUR)
       )
 ");
+if ($expired && $expired->num_rows > 0) {
+    while ($exp = $expired->fetch_assoc()) {
+        $eid = (int)$exp['id'];
+        $conn->begin_transaction();
+        $conn->query("UPDATE bookings SET status='Auto-Cancelled' WHERE id=$eid AND status='Pending'");
+        if ($conn->affected_rows !== 1) {
+            $conn->rollback();
+            continue;
+        }
+        if (!empty($exp['slot_id'])) {
+            $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$exp['slot_id']);
+        }
+        $conn->commit();
+        notifyBookingEvent($conn, $eid, 'auto_cancelled');
+    }
+}
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'student') {
     header("Location: login.php");
@@ -46,8 +62,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['custom_request'])) {
         $msg = "End time must be later than start time.";
     } elseif ($r_date < date('Y-m-d') || ($r_date === date('Y-m-d') && $r_start <= date('H:i'))) {
         $msg = "You cannot request a consultation for a time that has already passed.";
-    } elseif ($r_start < '09:00' || $r_end > '17:30') {
-        $msg = "Custom consultation requests must be between 9:00 AM and 5:30 PM.";
+    } elseif ($r_start < '08:00' || $r_start > '22:00' || $r_end > '23:00') {
+        $msg = "Custom consultation requests must start between 8:00 AM and 10:00 PM, and end by 11:00 PM.";
     } elseif ($clash !== '') {
         $msg = $clash;
     } elseif ($conn->query($sql)) {
@@ -116,7 +132,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
 if (isset($_GET['cancel'])) {
     $bid = intval($_GET['cancel']);
     $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid AND student_id=$uid")->fetch_assoc();
-        if ($slot_row) {
+    if ($slot_row) {
         $conn->query("UPDATE bookings SET status='Cancelled' WHERE id=$bid AND student_id=$uid AND status IN ('Pending','Approved','Rescheduled')");
         if ($conn->affected_rows === 1) {
             notifyBookingEvent($conn, $bid, 'cancelled', 'student');
@@ -198,10 +214,10 @@ $requests = $conn->query($sql);
         </div>
 
         <?php if ($msg):
-    $ok = preg_match('/^(Consultation request submitted|Custom consultation request sent|Reschedule request submitted)/', $msg);
-?>
-    <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
-<?php endif; ?>
+            $ok = preg_match('/^(Consultation request submitted|Custom consultation request sent|Reschedule request submitted)/', $msg);
+        ?>
+            <div class="alert <?= $ok ? '' : 'alert-error' ?>"><?= $msg ?></div>
+        <?php endif; ?>
 
         <!-- Hidden Custom Request Form (When lecturer hasn't opened a slot) -->
         <div id="customRequestForm" class="card" style="display:none; margin-bottom:24px; border:1px solid #694d75;">

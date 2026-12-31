@@ -3,10 +3,19 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/notification.php';
 
-$res = $conn->query(
-    "SELECT id, slot_id FROM bookings
-     WHERE status = 'Pending' AND created_at <= (NOW() - INTERVAL 3 DAY)"
-);
+$res = $conn->query("
+    SELECT b.id, b.slot_id
+    FROM bookings b
+    LEFT JOIN slots s ON b.slot_id = s.id
+    WHERE b.status = 'Pending'
+      AND (
+          b.created_at <= (NOW() - INTERVAL 3 DAY)
+          OR TIMESTAMP(
+              COALESCE(s.slot_date, b.requested_date),
+              COALESCE(s.start_time, b.requested_start)
+          ) <= (NOW() + INTERVAL 1 HOUR)
+      )
+");
 
 $count = 0;
 while ($row = $res->fetch_assoc()) {
@@ -20,7 +29,7 @@ while ($row = $res->fetch_assoc()) {
         continue;
     }
     if (!empty($row['slot_id'])) {      // release the slot so others can book it
-        $conn->query('UPDATE slots SET status = \'Open\' WHERE id = ' . (int) $row['slot_id']);
+        $conn->query("UPDATE slots SET status = 'Open' WHERE id = " . (int) $row['slot_id']);
     }
     $conn->commit();
 

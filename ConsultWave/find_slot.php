@@ -39,7 +39,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
             $conn->query("UPDATE slots SET status='Booked' WHERE id=$slot_id AND status='Open'");
             if ($conn->affected_rows !== 1) {   // another student got it first
                 $conn->rollback();
-                $msg = "This consultation slot is no longer available.";
+                $msg = "This slot has already been booked.";
             } elseif ($conn->query("INSERT INTO bookings (slot_id, student_id, lecturer_id, title, description, consultation_type) VALUES ($slot_id, $uid, $lecturer_id, '$title', '$desc', '$consultation_type')")) {
                 $new_booking_id = $conn->insert_id;
                 $conn->commit();
@@ -52,7 +52,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['book_slot'])) {
             }
         }
     } else {
-                $msg = "This consultation slot is no longer available.";
+                $msg = "This slot has already been booked.";
     }
 }
 

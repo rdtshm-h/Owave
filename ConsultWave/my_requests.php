@@ -116,11 +116,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['reschedule_booking']))
 if (isset($_GET['cancel'])) {
     $bid = intval($_GET['cancel']);
     $slot_row = $conn->query("SELECT slot_id FROM bookings WHERE id=$bid AND student_id=$uid")->fetch_assoc();
-    if ($slot_row) {
-        $conn->query("UPDATE bookings SET status='Cancelled' WHERE id=$bid");
-        notifyBookingEvent($conn, $bid, 'cancelled', 'student');
-        if (!empty($slot_row['slot_id'])) {
-            $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$slot_row['slot_id']);
+        if ($slot_row) {
+        $conn->query("UPDATE bookings SET status='Cancelled' WHERE id=$bid AND student_id=$uid AND status IN ('Pending','Approved','Rescheduled')");
+        if ($conn->affected_rows === 1) {
+            notifyBookingEvent($conn, $bid, 'cancelled', 'student');
+            if (!empty($slot_row['slot_id'])) {
+                $conn->query("UPDATE slots SET status='Open' WHERE id=" . (int)$slot_row['slot_id']);
+            }
         }
     }
     header("Location: my_requests.php");
